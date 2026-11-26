@@ -1,7 +1,7 @@
 /**
- * Native SQLite Database Engine for EIGER Mart POS (Electron Main Process)
+ * Native SQLite Database Engine for Retail POS (Electron Main Process)
  * Built with node:sqlite (DatabaseSync) for genuine C-level SQLite durability.
- * 
+ *
  * Features:
  * - WAL mode (PRAGMA journal_mode = WAL)
  * - Synchronous normal (PRAGMA synchronous = NORMAL)
@@ -10,14 +10,14 @@
  * - Exact integer Rupiah monetary representation
  */
 
-import { DatabaseSync } from 'node:sqlite';
-import path from 'path';
-import fs from 'fs';
+import { DatabaseSync } from "node:sqlite";
+import path from "path";
+import fs from "fs";
 
 let dbInstance = null;
 let currentDbPath = null;
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 4;
 
 /**
  * Durability and Performance Trade-off Documentation:
@@ -34,12 +34,12 @@ export const SCHEMA_VERSION = 2;
  *    - Enforces referential integrity between sale_items -> sales and transaction_outbox -> sales.
  */
 export function initDatabase(dbPath) {
-  if (dbPath !== ':memory:' && dbInstance && currentDbPath === dbPath) {
+  if (dbPath !== ":memory:" && dbInstance && currentDbPath === dbPath) {
     return dbInstance;
   }
 
   // Ensure parent directory exists if path is on filesystem
-  if (dbPath !== ':memory:') {
+  if (dbPath !== ":memory:") {
     const dir = path.dirname(dbPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
@@ -49,11 +49,11 @@ export function initDatabase(dbPath) {
   const db = new DatabaseSync(dbPath);
 
   // Configure durability pragmas
-  db.exec('PRAGMA foreign_keys = ON;');
-  db.exec('PRAGMA busy_timeout = 5000;');
-  if (dbPath !== ':memory:') {
-    db.exec('PRAGMA journal_mode = WAL;');
-    db.exec('PRAGMA synchronous = NORMAL;');
+  db.exec("PRAGMA foreign_keys = ON;");
+  db.exec("PRAGMA busy_timeout = 5000;");
+  if (dbPath !== ":memory:") {
+    db.exec("PRAGMA journal_mode = WAL;");
+    db.exec("PRAGMA synchronous = NORMAL;");
   }
 
   // Run versioned migrations
@@ -66,7 +66,9 @@ export function initDatabase(dbPath) {
 
 export function getDatabase() {
   if (!dbInstance) {
-    throw new Error('DATABASE_NOT_INITIALIZED: Database has not been initialized. Call initDatabase() first.');
+    throw new Error(
+      "DATABASE_NOT_INITIALIZED: Database has not been initialized. Call initDatabase() first.",
+    );
   }
   return dbInstance;
 }
@@ -76,7 +78,7 @@ export function closeDatabase() {
     try {
       dbInstance.close();
     } catch (e) {
-      console.warn('[SQLite] Error closing database:', e);
+      console.warn("[SQLite] Error closing database:", e);
     }
     dbInstance = null;
     currentDbPath = null;
@@ -96,7 +98,10 @@ function runMigrations(db) {
   `);
 
   const appliedVersions = new Set(
-    db.prepare('SELECT version FROM schema_migrations').all().map(r => r.version)
+    db
+      .prepare("SELECT version FROM schema_migrations")
+      .all()
+      .map((r) => r.version),
   );
 
   if (!appliedVersions.has(1)) {
@@ -114,6 +119,11 @@ function runMigrations(db) {
     appliedVersions.add(3);
   }
 
+  if (!appliedVersions.has(4)) {
+    applyMigrationV4(db);
+    appliedVersions.add(4);
+  }
+
   // Self-healing: unconditionally ensure outbox has in_flight_at column
   ensureOutboxColumns(db);
 }
@@ -122,38 +132,181 @@ export function ensureOutboxColumns(db) {
   if (!db) db = getDatabase();
   try {
     const tableInfo = db.prepare("PRAGMA table_info(transaction_outbox)").all();
-    if (tableInfo && tableInfo.length > 0 && !tableInfo.some(c => c.name === 'in_flight_at')) {
+    if (
+      tableInfo &&
+      tableInfo.length > 0 &&
+      !tableInfo.some((c) => c.name === "in_flight_at")
+    ) {
       db.exec("ALTER TABLE transaction_outbox ADD COLUMN in_flight_at TEXT;");
     }
   } catch (err) {
-    console.warn('[DB] Error ensuring in_flight_at column on transaction_outbox:', err);
+    console.warn(
+      "[DB] Error ensuring in_flight_at column on transaction_outbox:",
+      err,
+    );
+  }
+}
+
+function columnNames(db, table) {
+  return db
+    .prepare(`PRAGMA table_info(${table})`)
+    .all()
+    .map((col) => col.name);
+}
+
+function addColumnIfMissing(db, table, column, ddl) {
+  if (!columnNames(db, table).includes(column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+  }
+}
+
+function applyMigrationV4(db) {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    addColumnIfMissing(db, "products", "retail_final_price_idr", "retail_final_price_idr INTEGER");
+    addColumnIfMissing(db, "products", "tax_percent", "tax_percent REAL");
+    addColumnIfMissing(db, "products", "min_stock_level", "min_stock_level INTEGER");
+    addColumnIfMissing(db, "products", "branch_id", "branch_id TEXT");
+    addColumnIfMissing(db, "sales", "cashier_id", "cashier_id TEXT");
+    addColumnIfMissing(db, "sales", "shift_id", "shift_id TEXT");
+    addColumnIfMissing(db, "sales", "promotion_id", "promotion_id TEXT");
+    addColumnIfMissing(db, "sales", "branch_id", "branch_id TEXT");
+
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS outlets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        code TEXT NOT NULL,
+        address TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        is_primary INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS employees (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT '',
+        role TEXT NOT NULL,
+        pin TEXT NOT NULL,
+        status TEXT NOT NULL,
+        branch_id TEXT,
+        nik TEXT,
+        jabatan TEXT,
+        joining_date TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS payment_methods (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1
+      );
+      CREATE TABLE IF NOT EXISTS promotions (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        code TEXT,
+        type TEXT NOT NULL,
+        value INTEGER NOT NULL,
+        min_order_amount INTEGER,
+        max_discount_amount INTEGER,
+        start_date TEXT,
+        end_date TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1
+      );
+      CREATE TABLE IF NOT EXISTS cash_shifts (
+        id TEXT PRIMARY KEY,
+        cashier_id TEXT NOT NULL,
+        outlet_id TEXT NOT NULL,
+        opening_balance_idr INTEGER NOT NULL,
+        expected_cash_idr INTEGER,
+        counted_cash_idr INTEGER,
+        variance_idr INTEGER,
+        opened_at TEXT NOT NULL,
+        closed_at TEXT,
+        notes TEXT
+      );
+      CREATE TABLE IF NOT EXISTS cash_movements (
+        id TEXT PRIMARY KEY,
+        shift_id TEXT NOT NULL REFERENCES cash_shifts(id),
+        sale_id TEXT,
+        kind TEXT NOT NULL,
+        amount_idr INTEGER NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS sale_returns (
+        id TEXT PRIMARY KEY,
+        sale_id TEXT NOT NULL REFERENCES sales(id),
+        cashier_id TEXT NOT NULL,
+        refund_idr INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        notes TEXT
+      );
+      CREATE TABLE IF NOT EXISTS sale_return_items (
+        id TEXT PRIMARY KEY,
+        return_id TEXT NOT NULL REFERENCES sale_returns(id) ON DELETE CASCADE,
+        sale_item_id TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        refund_idr INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS app_session (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        employee_id TEXT,
+        unlocked_at TEXT
+      );
+      INSERT OR IGNORE INTO app_session (id, employee_id, unlocked_at) VALUES (1, NULL, NULL);
+      CREATE TABLE IF NOT EXISTS app_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS kv_documents (
+        key TEXT PRIMARY KEY,
+        json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      INSERT OR IGNORE INTO payment_methods (id, code, name, is_active) VALUES
+        ('pay-cash', 'cash', 'Tunai', 1),
+        ('pay-qris', 'qris', 'QRIS', 1),
+        ('pay-card', 'card', 'Kartu', 1),
+        ('pay-credit', 'credit', 'Kredit', 1),
+        ('pay-upi', 'upi', 'UPI', 1);
+    `);
+
+    db.prepare(
+      `INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)`,
+    ).run(4, "004_local_pos_tables", new Date().toISOString());
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw new Error(`MIGRATION_V4_FAILED: ${err.message}`);
   }
 }
 
 function applyMigrationV3(db) {
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
     ensureOutboxColumns(db);
-    db.prepare(`
+    db.prepare(
+      `
       INSERT OR IGNORE INTO schema_migrations (version, name, applied_at)
       VALUES (?, ?, ?)
-    `).run(3, '003_add_in_flight_at_column', new Date().toISOString());
-    db.exec('COMMIT');
+    `,
+    ).run(3, "003_add_in_flight_at_column", new Date().toISOString());
+    db.exec("COMMIT");
   } catch (err) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw new Error(`MIGRATION_V3_FAILED: ${err.message}`);
   }
 }
 
 function applyMigrationV2(db) {
   // In SQLite, PRAGMA foreign_keys = OFF must be executed outside a multi-statement transaction
-  db.exec('PRAGMA foreign_keys = OFF;');
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("PRAGMA foreign_keys = OFF;");
+  db.exec("BEGIN IMMEDIATE");
   try {
     const tableInfo = db.prepare("PRAGMA table_info(sale_items)").all();
-    const qtyCol = tableInfo.find(c => c.name === 'quantity');
+    const qtyCol = tableInfo.find((c) => c.name === "quantity");
 
-    if (qtyCol && qtyCol.type.toUpperCase() !== 'REAL') {
+    if (qtyCol && qtyCol.type.toUpperCase() !== "REAL") {
       db.exec(`
         CREATE TABLE sale_items_upgrade_v2 (
           id TEXT PRIMARY KEY,
@@ -178,33 +331,39 @@ function applyMigrationV2(db) {
     }
 
     // Add in_flight_at column to transaction_outbox if not present
-    const outboxCols = db.prepare("PRAGMA table_info(transaction_outbox)").all();
-    if (!outboxCols.some(c => c.name === 'in_flight_at')) {
+    const outboxCols = db
+      .prepare("PRAGMA table_info(transaction_outbox)")
+      .all();
+    if (!outboxCols.some((c) => c.name === "in_flight_at")) {
       db.exec("ALTER TABLE transaction_outbox ADD COLUMN in_flight_at TEXT;");
     }
 
     // Referential integrity check before commit
     const fkViolations = db.prepare("PRAGMA foreign_key_check").all();
     if (fkViolations && fkViolations.length > 0) {
-      throw new Error(`Foreign key check failed: ${JSON.stringify(fkViolations)}`);
+      throw new Error(
+        `Foreign key check failed: ${JSON.stringify(fkViolations)}`,
+      );
     }
 
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO schema_migrations (version, name, applied_at)
       VALUES (?, ?, ?)
-    `).run(2, '002_fractional_quantities', new Date().toISOString());
+    `,
+    ).run(2, "002_fractional_quantities", new Date().toISOString());
 
-    db.exec('COMMIT');
+    db.exec("COMMIT");
   } catch (err) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw new Error(`MIGRATION_V2_FAILED: ${err.message}`);
   } finally {
-    db.exec('PRAGMA foreign_keys = ON;');
+    db.exec("PRAGMA foreign_keys = ON;");
   }
 }
 
 function applyMigrationV1(db) {
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
     // 1. Sales Header Table
     db.exec(`
@@ -324,14 +483,16 @@ function applyMigrationV1(db) {
     `);
 
     // Record migration version
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO schema_migrations (version, name, applied_at)
       VALUES (?, ?, ?)
-    `).run(1, '001_initial_schema', new Date().toISOString());
+    `,
+    ).run(1, "001_initial_schema", new Date().toISOString());
 
-    db.exec('COMMIT');
+    db.exec("COMMIT");
   } catch (err) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw new Error(`MIGRATION_V1_FAILED: ${err.message}`);
   }
 }
@@ -341,7 +502,7 @@ function applyMigrationV1(db) {
  */
 export function getMaxInvoiceSequenceForYear(db, { prefix, year }) {
   if (!db) db = getDatabase();
-  const safePrefix = String(prefix || 'INV').trim();
+  const safePrefix = String(prefix || "INV").trim();
   const yearNum = Number(year);
   if (!Number.isFinite(yearNum)) {
     return 0;
@@ -349,11 +510,13 @@ export function getMaxInvoiceSequenceForYear(db, { prefix, year }) {
   const token = `${safePrefix}-${yearNum}-`;
   const likePattern = `${token}%`;
   const rows = db
-    .prepare(`SELECT invoice_number FROM sales WHERE invoice_number LIKE ? ESCAPE '\\'`)
+    .prepare(
+      `SELECT invoice_number FROM sales WHERE invoice_number LIKE ? ESCAPE '\\'`,
+    )
     .all(likePattern);
   let maxSeq = 0;
   for (const row of rows) {
-    const inv = String(row.invoice_number || '');
+    const inv = String(row.invoice_number || "");
     if (!inv.startsWith(token)) continue;
     const seq = parseInt(inv.slice(token.length), 10);
     if (!Number.isNaN(seq)) {
@@ -364,22 +527,24 @@ export function getMaxInvoiceSequenceForYear(db, { prefix, year }) {
 }
 
 /**
- * Highest 6-digit suffix for ERP-style invoices `{dayPrefix}{000001}` (e.g. EMart-261108-).
+ * Highest 6-digit suffix for ERP-style invoices `{dayPrefix}{000001}` (e.g. RPOS-261108-).
  */
 export function getMaxInvoiceSequenceForDay(db, { dayPrefix }) {
   if (!db) db = getDatabase();
-  const token = String(dayPrefix || '').trim();
+  const token = String(dayPrefix || "").trim();
   if (!token) {
     return 0;
   }
   const likePattern = `${token}%`;
   const rows = db
-    .prepare(`SELECT invoice_number FROM sales WHERE invoice_number LIKE ? ESCAPE '\\'`)
+    .prepare(
+      `SELECT invoice_number FROM sales WHERE invoice_number LIKE ? ESCAPE '\\'`,
+    )
     .all(likePattern);
   const tokenUpper = token.toUpperCase();
   let maxSeq = 0;
   for (const row of rows) {
-    const inv = String(row.invoice_number || '');
+    const inv = String(row.invoice_number || "");
     if (!inv.toUpperCase().startsWith(tokenUpper)) continue;
     const tail = inv.slice(-6);
     const seq = parseInt(tail, 10);
@@ -400,35 +565,56 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
 
   // Validate required fields
   if (!sale || !sale.id || !sale.invoiceNumber) {
-    throw new Error('INVALID_SALE_DATA: sale.id and sale.invoiceNumber are required.');
+    throw new Error(
+      "INVALID_SALE_DATA: sale.id and sale.invoiceNumber are required.",
+    );
   }
   if (!items || !Array.isArray(items) || items.length === 0) {
-    throw new Error('INVALID_SALE_DATA: items array must contain at least one item.');
+    throw new Error(
+      "INVALID_SALE_DATA: items array must contain at least one item.",
+    );
   }
   if (!outboxItem || !outboxItem.id || !outboxItem.idempotencyKey) {
-    throw new Error('INVALID_OUTBOX_DATA: outboxItem.id and outboxItem.idempotencyKey are required.');
+    throw new Error(
+      "INVALID_OUTBOX_DATA: outboxItem.id and outboxItem.idempotencyKey are required.",
+    );
   }
 
   // Strict quantity and price validation for all sale items
   for (const item of items) {
     if (!item.productId || !item.productName) {
-      throw new Error('INVALID_SALE_DATA: Each item must have productId and productName');
+      throw new Error(
+        "INVALID_SALE_DATA: Each item must have productId and productName",
+      );
     }
     const rawQty = item.quantity;
-    if (rawQty === undefined || rawQty === null || rawQty === '' || typeof rawQty === 'boolean') {
-      throw new Error(`INVALID_QUANTITY: Item "${item.productName}" has missing or non-numeric quantity`);
+    if (
+      rawQty === undefined ||
+      rawQty === null ||
+      rawQty === "" ||
+      typeof rawQty === "boolean"
+    ) {
+      throw new Error(
+        `INVALID_QUANTITY: Item "${item.productName}" has missing or non-numeric quantity`,
+      );
     }
     const parsedQty = Number(rawQty);
     if (!Number.isFinite(parsedQty) || Number.isNaN(parsedQty)) {
-      throw new Error(`INVALID_QUANTITY: Item "${item.productName}" quantity is not finite: ${rawQty}`);
+      throw new Error(
+        `INVALID_QUANTITY: Item "${item.productName}" quantity is not finite: ${rawQty}`,
+      );
     }
     if (parsedQty <= 0) {
-      throw new Error(`INVALID_QUANTITY: Item "${item.productName}" quantity must be strictly greater than zero (received ${parsedQty})`);
+      throw new Error(
+        `INVALID_QUANTITY: Item "${item.productName}" quantity must be strictly greater than zero (received ${parsedQty})`,
+      );
     }
     // Precision rule: Supported up to 3 decimal places (e.g. 0.001 kg/meter).
     const validatedQty = Math.round(parsedQty * 1000) / 1000;
     if (validatedQty <= 0) {
-      throw new Error(`INVALID_QUANTITY: Item "${item.productName}" quantity rounds to zero at 3 decimal places`);
+      throw new Error(
+        `INVALID_QUANTITY: Item "${item.productName}" quantity rounds to zero at 3 decimal places`,
+      );
     }
   }
 
@@ -483,7 +669,7 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
     WHERE id = ?
   `);
 
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
     // 1. Insert Sale Header
     insertSaleStmt.run(
@@ -491,7 +677,7 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
       sale.invoiceNumber,
       sale.dateTime || new Date().toISOString(),
       sale.customerId || null,
-      sale.customerName || 'Walk-in Customer',
+      sale.customerName || "Walk-in Customer",
       sale.customerPhone || null,
       subtotalIdr,
       discountIdr,
@@ -500,11 +686,11 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
       totalIdr,
       receivedIdr,
       changeIdr,
-      sale.paymentMode || 'Cash',
-      sale.paymentStatus || 'Paid',
-      sale.status || 'Completed',
+      sale.paymentMode || "Cash",
+      sale.paymentStatus || "Paid",
+      sale.status || "Completed",
       profitIdr,
-      sale.cashierName || 'Cashier',
+      sale.cashierName || "Cashier",
       sale.notes || null,
       sale.merchantUpiId || null,
       sale.paymentNote || null,
@@ -514,9 +700,9 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
       sale.edcTerminalId || null,
       sale.edcBatchNumber || null,
       sale.edcBank || null,
-      sale.erpSyncStatus || 'pending',
+      sale.erpSyncStatus || "pending",
       sale.erpSyncError || null,
-      new Date().toISOString()
+      new Date().toISOString(),
     );
 
     // 2. Insert Sale Items and deduct stock
@@ -530,7 +716,9 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
       if (!itemId || /^SI-\d+$/i.test(itemId)) {
         itemId = `${sale.id}-ITEM-${idx + 1}-${Math.random().toString(36).slice(2, 7)}`;
       } else {
-        const existing = db.prepare('SELECT id FROM sale_items WHERE id = ?').get(itemId);
+        const existing = db
+          .prepare("SELECT id FROM sale_items WHERE id = ?")
+          .get(itemId);
         if (existing) {
           itemId = `${sale.id}-${itemId}-${Math.random().toString(36).slice(2, 7)}`;
         }
@@ -541,16 +729,20 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
         sale.id,
         item.productId,
         item.productName,
-        item.barcode || '',
+        item.barcode || "",
         validatedQty,
         Math.round(item.unitPurchasePrice || 0),
         Math.round(item.unitSellingPrice || 0),
         Math.round(item.totalPrice || 0),
-        item.variantName || null
+        item.variantName || null,
       );
 
       // Decrement stock in database
-      deductStockStmt.run(validatedQty, new Date().toISOString(), item.productId);
+      deductStockStmt.run(
+        validatedQty,
+        new Date().toISOString(),
+        item.productId,
+      );
     }
 
     // 3. Insert Canonical Outbox Item
@@ -559,20 +751,26 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
       sale.id,
       outboxItem.trxCode || sale.invoiceNumber,
       outboxItem.idempotencyKey,
-      typeof outboxItem.payload === 'string' ? outboxItem.payload : JSON.stringify(outboxItem.payload),
-      outboxItem.status || 'PENDING',
+      typeof outboxItem.payload === "string"
+        ? outboxItem.payload
+        : JSON.stringify(outboxItem.payload),
+      outboxItem.status || "PENDING",
       outboxItem.attemptCount || 0,
       outboxItem.nextRetryAt || null,
       outboxItem.createdAt || new Date().toISOString(),
       outboxItem.syncedAt || null,
       outboxItem.lastError || null,
-      outboxItem.serverReference || null
+      outboxItem.serverReference || null,
     );
 
-    db.exec('COMMIT');
-    return { success: true, saleId: sale.id, invoiceNumber: sale.invoiceNumber };
+    db.exec("COMMIT");
+    return {
+      success: true,
+      saleId: sale.id,
+      invoiceNumber: sale.invoiceNumber,
+    };
   } catch (err) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw new Error(`ATOMIC_CHECKOUT_FAILED: ${err.message}`);
   }
 }
@@ -580,8 +778,8 @@ export function recordSaleAtomic(db, { sale, items, outboxItem }) {
 /** Semua header + item di native SQLite. Dipakai mengisi History yang hanya membaca localStorage. */
 export function listSalesWithItems(db) {
   if (!db) db = getDatabase();
-  const sales = db.prepare('SELECT * FROM sales ORDER BY date_time ASC').all();
-  const items = db.prepare('SELECT * FROM sale_items ORDER BY id ASC').all();
+  const sales = db.prepare("SELECT * FROM sales ORDER BY date_time ASC").all();
+  const items = db.prepare("SELECT * FROM sale_items ORDER BY id ASC").all();
   const bySale = new Map();
   for (const item of items) {
     const list = bySale.get(item.sale_id) || [];
@@ -589,7 +787,7 @@ export function listSalesWithItems(db) {
       id: item.id,
       productId: item.product_id,
       productName: item.product_name,
-      barcode: item.barcode || '',
+      barcode: item.barcode || "",
       quantity: Number(item.quantity || 0),
       unitPurchasePrice: Number(item.unit_purchase_price_idr || 0),
       unitSellingPrice: Number(item.unit_selling_price_idr || 0),
@@ -603,8 +801,8 @@ export function listSalesWithItems(db) {
     invoiceNumber: s.invoice_number,
     dateTime: s.date_time,
     customerId: s.customer_id || undefined,
-    customerName: s.customer_name || 'Walk-in Customer',
-    customerPhone: s.customer_phone || '',
+    customerName: s.customer_name || "Walk-in Customer",
+    customerPhone: s.customer_phone || "",
     subtotal: Number(s.subtotal_idr || 0),
     discountAmount: Number(s.discount_idr || 0),
     taxPercent: Number(s.tax_percent || 0),
@@ -612,12 +810,12 @@ export function listSalesWithItems(db) {
     totalAmount: Number(s.total_idr || 0),
     receivedAmount: Number(s.received_idr || 0),
     changeAmount: Number(s.change_idr || 0),
-    paymentMode: s.payment_mode || 'Cash',
-    paymentStatus: s.payment_status || 'Paid',
-    status: s.status || 'Completed',
+    paymentMode: s.payment_mode || "Cash",
+    paymentStatus: s.payment_status || "Paid",
+    status: s.status || "Completed",
     totalProfit: Number(s.total_profit_idr || 0),
-    cashierName: s.cashier_name || 'Cashier',
-    notes: s.notes || '',
+    cashierName: s.cashier_name || "Cashier",
+    notes: s.notes || "",
     merchantUpiId: s.merchant_upi_id || undefined,
     paymentNote: s.payment_note || undefined,
     edcApprovalCode: s.edc_approval_code || undefined,
@@ -626,7 +824,7 @@ export function listSalesWithItems(db) {
     edcTerminalId: s.edc_terminal_id || undefined,
     edcBatchNumber: s.edc_batch_number || undefined,
     edcBank: s.edc_bank || undefined,
-    erpSyncStatus: s.erp_sync_status || 'pending',
+    erpSyncStatus: s.erp_sync_status || "pending",
     erpSyncError: s.erp_sync_error || undefined,
     items: bySale.get(s.id) || [],
   }));
@@ -638,15 +836,19 @@ export function listSalesWithItems(db) {
 export function getPendingOutboxItems(db, limit = 50) {
   if (!db) db = getDatabase();
   const now = new Date().toISOString();
-  const rows = db.prepare(`
+  const rows = db
+    .prepare(
+      `
     SELECT * FROM transaction_outbox
     WHERE status = 'PENDING'
        OR (status = 'RETRY_WAIT' AND (next_retry_at IS NULL OR next_retry_at <= ?))
     ORDER BY created_at ASC
     LIMIT ?
-  `).all(now, limit);
+  `,
+    )
+    .all(now, limit);
 
-  return rows.map(r => ({
+  return rows.map((r) => ({
     id: r.id,
     saleId: r.sale_id,
     trxCode: r.trx_code,
@@ -664,7 +866,9 @@ export function getPendingOutboxItems(db, limit = 50) {
 
 export function getOutboxItemBySaleId(db, saleId) {
   if (!db) db = getDatabase();
-  const r = db.prepare('SELECT * FROM transaction_outbox WHERE sale_id = ?').get(saleId);
+  const r = db
+    .prepare("SELECT * FROM transaction_outbox WHERE sale_id = ?")
+    .get(saleId);
   if (!r) return null;
   return {
     id: r.id,
@@ -692,17 +896,17 @@ export function markOutboxInFlight(db, ids) {
     SET status = 'IN_FLIGHT', in_flight_at = ?
     WHERE id = ? AND status IN ('PENDING', 'RETRY_WAIT')
   `);
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
     let updatedCount = 0;
     for (const id of ids) {
       const res = stmt.run(now, id);
       updatedCount += res.changes;
     }
-    db.exec('COMMIT');
+    db.exec("COMMIT");
     return updatedCount;
   } catch (e) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw e;
   }
 }
@@ -711,21 +915,34 @@ export function markOutboxSynced(db, id, serverRef) {
   if (!db) db = getDatabase();
   ensureOutboxColumns(db);
   const now = new Date().toISOString();
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
-    let item = db.prepare('SELECT id, sale_id, status FROM transaction_outbox WHERE id = ?').get(id);
+    let item = db
+      .prepare(
+        "SELECT id, sale_id, status FROM transaction_outbox WHERE id = ?",
+      )
+      .get(id);
 
     // Fallback: Reconciled synthetic outbox ID (OUTBOX-RECON-<saleId>)
-    if (!item && typeof id === 'string' && id.startsWith('OUTBOX-RECON-')) {
+    if (!item && typeof id === "string" && id.startsWith("OUTBOX-RECON-")) {
       const saleId = id.slice(13); // 'OUTBOX-RECON-'.length === 13
       // 1. Check if outbox item exists by sale_id
-      item = db.prepare('SELECT id, sale_id, status FROM transaction_outbox WHERE sale_id = ?').get(saleId);
+      item = db
+        .prepare(
+          "SELECT id, sale_id, status FROM transaction_outbox WHERE sale_id = ?",
+        )
+        .get(saleId);
 
       // 2. If still no outbox item, check if sale exists in SQLite sales table
       if (!item) {
-        const sale = db.prepare('SELECT id, invoice_number, date_time FROM sales WHERE id = ?').get(saleId);
+        const sale = db
+          .prepare(
+            "SELECT id, invoice_number, date_time FROM sales WHERE id = ?",
+          )
+          .get(saleId);
         if (sale) {
-          db.prepare(`
+          db.prepare(
+            `
             INSERT INTO transaction_outbox (
               id, sale_id, trx_code, idempotency_key, payload_json, status,
               attempt_count, next_retry_at, created_at, synced_at, last_error, server_reference
@@ -733,28 +950,34 @@ export function markOutboxSynced(db, id, serverRef) {
               ?, ?, ?, ?, ?, 'SYNCED',
               0, null, ?, ?, null, ?
             )
-          `).run(
+          `,
+          ).run(
             id,
             sale.id,
             sale.invoice_number,
             `idemp-${sale.id}`,
-            JSON.stringify({ trx_code: sale.invoice_number, ref_code: sale.id }),
+            JSON.stringify({
+              trx_code: sale.invoice_number,
+              ref_code: sale.id,
+            }),
             sale.date_time || now,
             now,
-            serverRef || null
+            serverRef || null,
           );
 
-          db.prepare(`
+          db.prepare(
+            `
             UPDATE sales
             SET erp_sync_status = 'synced', erp_sync_error = NULL
             WHERE id = ?
-          `).run(sale.id);
+          `,
+          ).run(sale.id);
 
-          db.exec('COMMIT');
+          db.exec("COMMIT");
           return true;
         } else {
           // Sale does not exist in native SQLite (legacy localStorage-only record)
-          db.exec('COMMIT');
+          db.exec("COMMIT");
           return true;
         }
       }
@@ -765,23 +988,29 @@ export function markOutboxSynced(db, id, serverRef) {
     }
 
     const targetOutboxId = item.id;
-    const result = db.prepare(`
+    const result = db
+      .prepare(
+        `
       UPDATE transaction_outbox
       SET status = 'SYNCED', synced_at = ?, server_reference = ?, last_error = NULL, in_flight_at = NULL
       WHERE id = ?
-    `).run(now, serverRef || null, targetOutboxId);
+    `,
+      )
+      .run(now, serverRef || null, targetOutboxId);
 
     if (item && item.sale_id) {
-      db.prepare(`
+      db.prepare(
+        `
         UPDATE sales
         SET erp_sync_status = 'synced', erp_sync_error = NULL
         WHERE id = ?
-      `).run(item.sale_id);
+      `,
+      ).run(item.sale_id);
     }
-    db.exec('COMMIT');
+    db.exec("COMMIT");
     return result.changes > 0;
   } catch (e) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw e;
   }
 }
@@ -790,19 +1019,23 @@ export function markOutboxRetryWait(db, id, errorMsg, backoffMs) {
   if (!db) db = getDatabase();
   ensureOutboxColumns(db);
   const nextRetry = new Date(Date.now() + backoffMs).toISOString();
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
-    const item = db.prepare('SELECT status FROM transaction_outbox WHERE id = ?').get(id);
+    const item = db
+      .prepare("SELECT status FROM transaction_outbox WHERE id = ?")
+      .get(id);
     if (!item) {
-      db.exec('COMMIT');
+      db.exec("COMMIT");
       return false;
     }
     // Stale protection: A terminal SYNCED state or supervisor NEEDS_REVIEW state must never be downgraded to RETRY_WAIT
-    if (item.status === 'SYNCED' || item.status === 'NEEDS_REVIEW') {
-      db.exec('COMMIT');
+    if (item.status === "SYNCED" || item.status === "NEEDS_REVIEW") {
+      db.exec("COMMIT");
       return false;
     }
-    const result = db.prepare(`
+    const result = db
+      .prepare(
+        `
       UPDATE transaction_outbox
       SET status = 'RETRY_WAIT',
           attempt_count = attempt_count + 1,
@@ -810,11 +1043,13 @@ export function markOutboxRetryWait(db, id, errorMsg, backoffMs) {
           last_error = ?,
           in_flight_at = NULL
       WHERE id = ? AND status NOT IN ('SYNCED', 'NEEDS_REVIEW')
-    `).run(nextRetry, errorMsg || 'Retry wait', id);
-    db.exec('COMMIT');
+    `,
+      )
+      .run(nextRetry, errorMsg || "Retry wait", id);
+    db.exec("COMMIT");
     return result.changes > 0;
   } catch (e) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw e;
   }
 }
@@ -822,35 +1057,41 @@ export function markOutboxRetryWait(db, id, errorMsg, backoffMs) {
 export function markOutboxNeedsReview(db, id, reason) {
   if (!db) db = getDatabase();
   ensureOutboxColumns(db);
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
-    const item = db.prepare('SELECT sale_id, status FROM transaction_outbox WHERE id = ?').get(id);
+    const item = db
+      .prepare("SELECT sale_id, status FROM transaction_outbox WHERE id = ?")
+      .get(id);
     if (!item) {
-      db.exec('COMMIT');
+      db.exec("COMMIT");
       return false;
     }
     // Stale protection: A terminal SYNCED state must never be downgraded to NEEDS_REVIEW
-    if (item.status === 'SYNCED') {
-      db.exec('COMMIT');
+    if (item.status === "SYNCED") {
+      db.exec("COMMIT");
       return false;
     }
-    db.prepare(`
+    db.prepare(
+      `
       UPDATE transaction_outbox
       SET status = 'NEEDS_REVIEW', last_error = ?, in_flight_at = NULL
       WHERE id = ? AND status != 'SYNCED'
-    `).run(reason, id);
+    `,
+    ).run(reason, id);
 
     if (item.sale_id) {
-      db.prepare(`
+      db.prepare(
+        `
         UPDATE sales
         SET erp_sync_status = 'failed', erp_sync_error = ?
         WHERE id = ? AND erp_sync_status != 'synced'
-      `).run(reason, item.sale_id);
+      `,
+      ).run(reason, item.sale_id);
     }
-    db.exec('COMMIT');
+    db.exec("COMMIT");
     return true;
   } catch (e) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw e;
   }
 }
@@ -858,24 +1099,30 @@ export function markOutboxNeedsReview(db, id, reason) {
 export function requeueNeedsReviewOutbox(db) {
   if (!db) db = getDatabase();
   ensureOutboxColumns(db);
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
-    const result = db.prepare(`
+    const result = db
+      .prepare(
+        `
       UPDATE transaction_outbox
       SET status = 'PENDING', last_error = NULL, in_flight_at = NULL, attempt_count = 0, next_retry_at = NULL
       WHERE status = 'NEEDS_REVIEW'
-    `).run();
+    `,
+      )
+      .run();
 
-    db.prepare(`
+    db.prepare(
+      `
       UPDATE sales
       SET erp_sync_status = 'pending', erp_sync_error = NULL
       WHERE erp_sync_status = 'failed'
-    `).run();
+    `,
+    ).run();
 
-    db.exec('COMMIT');
+    db.exec("COMMIT");
     return result.changes;
   } catch (e) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw e;
   }
 }
@@ -886,28 +1133,40 @@ export function reclaimStalledInFlightOutbox(db, maxAgeMs = 0) {
   let result;
   if (maxAgeMs > 0) {
     const threshold = new Date(Date.now() - maxAgeMs).toISOString();
-    result = db.prepare(`
+    result = db
+      .prepare(
+        `
       UPDATE transaction_outbox
       SET status = 'PENDING', in_flight_at = NULL
       WHERE status = 'IN_FLIGHT' AND (in_flight_at IS NULL OR in_flight_at <= ?)
-    `).run(threshold);
+    `,
+      )
+      .run(threshold);
   } else {
-    result = db.prepare(`
+    result = db
+      .prepare(
+        `
       UPDATE transaction_outbox
       SET status = 'PENDING', in_flight_at = NULL
       WHERE status = 'IN_FLIGHT'
-    `).run();
+    `,
+      )
+      .run();
   }
   return result.changes;
 }
 
 export function reconcileMissingOutboxFromSales(db) {
   if (!db) db = getDatabase();
-  const salesMissingOutbox = db.prepare(`
+  const salesMissingOutbox = db
+    .prepare(
+      `
     SELECT s.* FROM sales s
     LEFT JOIN transaction_outbox o ON s.id = o.sale_id
     WHERE o.id IS NULL
-  `).all();
+  `,
+    )
+    .all();
 
   if (salesMissingOutbox.length === 0) return 0;
 
@@ -921,13 +1180,24 @@ export function reconcileMissingOutboxFromSales(db) {
     )
   `);
 
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
     for (const sale of salesMissingOutbox) {
-      const items = db.prepare('SELECT * FROM sale_items WHERE sale_id = ?').all(sale.id);
+      const items = db
+        .prepare("SELECT * FROM sale_items WHERE sale_id = ?")
+        .all(sale.id);
       const payload = {
         trx_code: sale.invoice_number,
-        payment_method_id: sale.payment_mode === 'Card' ? 'edc' : (sale.payment_mode === 'Credit' ? 'credit' : ((sale.payment_mode === 'QRIS' || sale.payment_mode === 'UPI') ? 'qris' : (sale.payment_mode === 'Wristband' ? 'wristband' : 'cash'))),
+        payment_method_id:
+          sale.payment_mode === "Card"
+            ? "edc"
+            : sale.payment_mode === "Credit"
+              ? "credit"
+              : sale.payment_mode === "QRIS" || sale.payment_mode === "UPI"
+                ? "qris"
+                : sale.payment_mode === "Wristband"
+                  ? "wristband"
+                  : "cash",
         amount_paid: sale.total_idr,
         ref_code: sale.id,
         customer_name: sale.customer_name,
@@ -938,7 +1208,7 @@ export function reconcileMissingOutboxFromSales(db) {
         edc_terminal_id: sale.edc_terminal_id,
         edc_batch_number: sale.edc_batch_number,
         edc_bank: sale.edc_bank,
-        items_snapshot: items.map(i => ({
+        items_snapshot: items.map((i) => ({
           product_id: i.product_id,
           product_name: i.product_name,
           barcode: i.barcode,
@@ -948,26 +1218,26 @@ export function reconcileMissingOutboxFromSales(db) {
         })),
       };
 
-      const isSynced = sale.erp_sync_status === 'synced';
+      const isSynced = sale.erp_sync_status === "synced";
       insertOutboxStmt.run(
         `OUTBOX-RECON-${sale.id}`,
         sale.id,
         sale.invoice_number,
         `idemp-${sale.id}`,
         JSON.stringify(payload),
-        isSynced ? 'SYNCED' : 'PENDING',
+        isSynced ? "SYNCED" : "PENDING",
         0,
         null,
         sale.date_time || new Date().toISOString(),
-        isSynced ? (sale.date_time || new Date().toISOString()) : null,
+        isSynced ? sale.date_time || new Date().toISOString() : null,
         null,
-        null
+        null,
       );
     }
-    db.exec('COMMIT');
+    db.exec("COMMIT");
     return salesMissingOutbox.length;
   } catch (e) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     throw e;
   }
 }
@@ -984,12 +1254,15 @@ export function migrateFromLegacyJson(db, legacyData) {
   const outbox = legacyData.transactionOutbox || [];
   const products = legacyData.products || [];
 
-  const existingSalesCount = db.prepare('SELECT count(*) as count FROM sales').get().count;
+  const existingSalesCount = db
+    .prepare("SELECT count(*) as count FROM sales")
+    .get().count;
   if (existingSalesCount > 0) {
     return {
       success: true,
       skipped: true,
-      message: 'Database already populated. Migration skipped to prevent duplicate imports.',
+      message:
+        "Database already populated. Migration skipped to prevent duplicate imports.",
       salesCount: existingSalesCount,
     };
   }
@@ -1003,7 +1276,8 @@ export function migrateFromLegacyJson(db, legacyData) {
     if (!s.id || !s.invoiceNumber) {
       return {
         success: false,
-        error: 'MIGRATION_VALIDATION_FAILED: Legacy sale record is missing mandatory id or invoiceNumber',
+        error:
+          "MIGRATION_VALIDATION_FAILED: Legacy sale record is missing mandatory id or invoiceNumber",
       };
     }
     if (seenSaleIds.has(s.id)) {
@@ -1058,7 +1332,8 @@ export function migrateFromLegacyJson(db, legacyData) {
     if (!o.id || !o.idempotencyKey) {
       return {
         success: false,
-        error: 'MIGRATION_VALIDATION_FAILED: Legacy outbox record is missing id or idempotencyKey',
+        error:
+          "MIGRATION_VALIDATION_FAILED: Legacy outbox record is missing id or idempotencyKey",
       };
     }
     if (seenOutboxKeys.has(o.idempotencyKey)) {
@@ -1135,21 +1410,21 @@ export function migrateFromLegacyJson(db, legacyData) {
     }
   }
 
-  db.exec('BEGIN IMMEDIATE');
+  db.exec("BEGIN IMMEDIATE");
   try {
     // 1. Migrate Products
     for (const p of products) {
       insertProductStmt.run(
         p.id,
         p.erpProductId || null,
-        p.name || 'Unnamed Product',
-        p.barcode || '',
+        p.name || "Unnamed Product",
+        p.barcode || "",
         p.sku || null,
-        p.category || 'General',
+        p.category || "General",
         Math.round(p.purchasePrice || 0),
         Math.round(p.sellingPrice || 0),
         Math.round(p.quantity || 0),
-        p.unit || 'pcs',
+        p.unit || "pcs",
         p.shelfLocation || null,
         p.supplierName || null,
         p.expiryDate || null,
@@ -1157,7 +1432,7 @@ export function migrateFromLegacyJson(db, legacyData) {
         p.batchNumber || null,
         p.isActive !== false ? 1 : 0,
         p.createdAt || new Date().toISOString(),
-        p.updatedAt || new Date().toISOString()
+        p.updatedAt || new Date().toISOString(),
       );
     }
 
@@ -1168,7 +1443,7 @@ export function migrateFromLegacyJson(db, legacyData) {
         s.invoiceNumber,
         s.dateTime || new Date().toISOString(),
         s.customerId || null,
-        s.customerName || 'Walk-in Customer',
+        s.customerName || "Walk-in Customer",
         s.customerPhone || null,
         Math.round(s.subtotal || 0),
         Math.round(s.discountAmount || 0),
@@ -1177,11 +1452,11 @@ export function migrateFromLegacyJson(db, legacyData) {
         Math.round(s.totalAmount || 0),
         Math.round(s.receivedAmount || s.totalAmount || 0),
         Math.round(s.changeAmount || 0),
-        s.paymentMode || 'Cash',
-        s.paymentStatus || 'Paid',
-        s.status || 'Completed',
+        s.paymentMode || "Cash",
+        s.paymentStatus || "Paid",
+        s.status || "Completed",
         Math.round(s.totalProfit || 0),
-        s.cashierName || 'Cashier',
+        s.cashierName || "Cashier",
         s.notes || null,
         s.merchantUpiId || null,
         s.paymentNote || null,
@@ -1191,9 +1466,9 @@ export function migrateFromLegacyJson(db, legacyData) {
         s.edcTerminalId || null,
         s.edcBatchNumber || null,
         s.edcBank || null,
-        s.erpSyncStatus || 'pending',
+        s.erpSyncStatus || "pending",
         s.erpSyncError || null,
-        new Date().toISOString()
+        new Date().toISOString(),
       );
 
       if (Array.isArray(s.items)) {
@@ -1206,7 +1481,9 @@ export function migrateFromLegacyJson(db, legacyData) {
           if (!itemId || /^SI-\d+$/i.test(itemId)) {
             itemId = `${s.id}-ITEM-${idx + 1}-${Math.random().toString(36).slice(2, 7)}`;
           } else {
-            const existing = db.prepare('SELECT id FROM sale_items WHERE id = ?').get(itemId);
+            const existing = db
+              .prepare("SELECT id FROM sale_items WHERE id = ?")
+              .get(itemId);
             if (existing) {
               itemId = `${s.id}-${itemId}-${Math.random().toString(36).slice(2, 7)}`;
             }
@@ -1217,12 +1494,12 @@ export function migrateFromLegacyJson(db, legacyData) {
             s.id,
             item.productId,
             item.productName,
-            item.barcode || '',
+            item.barcode || "",
             validatedQty,
             Math.round(item.unitPurchasePrice || 0),
             Math.round(item.unitSellingPrice || 0),
             Math.round(item.totalPrice || 0),
-            item.variantName || null
+            item.variantName || null,
           );
         }
       }
@@ -1235,38 +1512,56 @@ export function migrateFromLegacyJson(db, legacyData) {
         o.saleId,
         o.trxCode,
         o.idempotencyKey,
-        typeof o.payload === 'string' ? o.payload : JSON.stringify(o.payload),
-        o.status || 'PENDING',
+        typeof o.payload === "string" ? o.payload : JSON.stringify(o.payload),
+        o.status || "PENDING",
         o.attemptCount || 0,
         o.nextRetryAt || null,
         o.createdAt || new Date().toISOString(),
         o.syncedAt || null,
         o.lastError || null,
-        o.serverReference || null
+        o.serverReference || null,
       );
     }
 
     // Comprehensive Verification Checks inside the transaction
-    const expectedRevenue = sales.reduce((sum, s) => sum + Math.round(s.totalAmount || 0), 0);
-    const postSalesCount = db.prepare('SELECT count(*) as count FROM sales').get().count;
-    const postItemsCount = db.prepare('SELECT count(*) as count FROM sale_items').get().count;
-    const postOutboxCount = db.prepare('SELECT count(*) as count FROM transaction_outbox').get().count;
-    const actualRevenue = db.prepare('SELECT sum(total_idr) as total FROM sales').get().total || 0;
+    const expectedRevenue = sales.reduce(
+      (sum, s) => sum + Math.round(s.totalAmount || 0),
+      0,
+    );
+    const postSalesCount = db
+      .prepare("SELECT count(*) as count FROM sales")
+      .get().count;
+    const postItemsCount = db
+      .prepare("SELECT count(*) as count FROM sale_items")
+      .get().count;
+    const postOutboxCount = db
+      .prepare("SELECT count(*) as count FROM transaction_outbox")
+      .get().count;
+    const actualRevenue =
+      db.prepare("SELECT sum(total_idr) as total FROM sales").get().total || 0;
 
     if (postSalesCount !== sales.length) {
-      throw new Error(`MIGRATION_VERIFICATION_FAILED: Expected ${sales.length} sales, found ${postSalesCount}`);
+      throw new Error(
+        `MIGRATION_VERIFICATION_FAILED: Expected ${sales.length} sales, found ${postSalesCount}`,
+      );
     }
     if (postItemsCount !== totalItemsExpected) {
-      throw new Error(`MIGRATION_VERIFICATION_FAILED: Expected ${totalItemsExpected} sale items, found ${postItemsCount}`);
+      throw new Error(
+        `MIGRATION_VERIFICATION_FAILED: Expected ${totalItemsExpected} sale items, found ${postItemsCount}`,
+      );
     }
     if (postOutboxCount !== outbox.length) {
-      throw new Error(`MIGRATION_VERIFICATION_FAILED: Expected ${outbox.length} outbox items, found ${postOutboxCount}`);
+      throw new Error(
+        `MIGRATION_VERIFICATION_FAILED: Expected ${outbox.length} outbox items, found ${postOutboxCount}`,
+      );
     }
     if (actualRevenue !== expectedRevenue) {
-      throw new Error(`MIGRATION_VERIFICATION_FAILED: Revenue checksum mismatch (expected ${expectedRevenue}, found ${actualRevenue})`);
+      throw new Error(
+        `MIGRATION_VERIFICATION_FAILED: Revenue checksum mismatch (expected ${expectedRevenue}, found ${actualRevenue})`,
+      );
     }
 
-    db.exec('COMMIT');
+    db.exec("COMMIT");
     return {
       success: true,
       salesCount: postSalesCount,
@@ -1276,7 +1571,7 @@ export function migrateFromLegacyJson(db, legacyData) {
       totalRevenueIdr: actualRevenue,
     };
   } catch (err) {
-    db.exec('ROLLBACK');
+    db.exec("ROLLBACK");
     return {
       success: false,
       error: err.message,
