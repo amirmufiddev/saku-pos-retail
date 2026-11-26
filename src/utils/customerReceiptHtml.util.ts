@@ -2,31 +2,40 @@ import {
   Sale,
   ShopSettings,
   getReceiptFooterTaxCollectorLines,
-} from '../types';
-import { DEFAULT_RETAIL_TAX_PERCENT } from './productPricing.util';
+} from "../types";
+import { DEFAULT_RETAIL_TAX_PERCENT } from "./productPricing.util";
 
 export const isCardPaymentMode = (sale: Sale): boolean => {
-  if (sale.paymentMode === 'Card' || sale.paymentMode === 'Credit') {
+  if (sale.paymentMode === "Card" || sale.paymentMode === "Credit") {
     return true;
   }
-  const note = (sale.paymentNote || '').toLowerCase();
-  if (note.includes('debit') || note.includes('credit') || note.includes('kartu') || note.includes('card')) {
+  const note = (sale.paymentNote || "").toLowerCase();
+  if (
+    note.includes("debit") ||
+    note.includes("credit") ||
+    note.includes("kartu") ||
+    note.includes("card")
+  ) {
     return true;
   }
-  if (sale.paymentMode === 'QRIS' || sale.paymentMode === 'UPI' || note.includes('qris')) {
+  if (
+    sale.paymentMode === "QRIS" ||
+    sale.paymentMode === "UPI" ||
+    note.includes("qris")
+  ) {
     return false;
   }
-  return Boolean(sale.edcCardNo && !note.includes('qris'));
+  return Boolean(sale.edcCardNo && !note.includes("qris"));
 };
 
 export const formatMaskedCardNo = (cardNo?: string): string => {
-  if (!cardNo) return '';
+  if (!cardNo) return "";
   const trimmed = cardNo.trim();
-  if (!trimmed) return '';
+  if (!trimmed) return "";
   if (/^\d{4}\s+\*{4}\s+\*{4}\s+\d{4}$/.test(trimmed)) {
     return trimmed;
   }
-  const clean = trimmed.replace(/\s+/g, '');
+  const clean = trimmed.replace(/\s+/g, "");
   if (clean.length >= 10) {
     const first4 = clean.slice(0, 4);
     const last4 = clean.slice(-4);
@@ -36,45 +45,51 @@ export const formatMaskedCardNo = (cardNo?: string): string => {
 };
 
 const escapeHTML = (value: unknown): string =>
-  String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 export const formatReceiptAmount = (val: number): string =>
-  Number(val || 0).toLocaleString('id-ID');
+  Number(val || 0).toLocaleString("id-ID");
 
-export const formatReceiptRp = (val: number, currencySymbol = 'Rp'): string =>
+export const formatReceiptRp = (val: number, currencySymbol = "Rp"): string =>
   `${currencySymbol} ${formatReceiptAmount(val)}`;
 
 const splitModeToReceiptLabel = (mode: string): string => {
   switch (mode) {
-    case 'Cash':
-      return 'CASH';
-    case 'Card':
-    case 'Credit':
-      return 'EDC';
-    case 'QRIS':
-    case 'UPI':
-      return 'QRIS';
-    case 'Wallet':
-      return 'WALLET';
-    case 'Gift Voucher':
-      return 'VOUCHER';
-    case 'Store Credit':
-      return 'STORE CREDIT';
+    case "Cash":
+      return "CASH";
+    case "Card":
+    case "Credit":
+      return "EDC";
+    case "QRIS":
+    case "UPI":
+      return "QRIS";
+    case "Wallet":
+      return "WALLET";
+    case "Gift Voucher":
+      return "VOUCHER";
+    case "Store Credit":
+      return "STORE CREDIT";
     default:
-      return String(mode || 'CASH').toUpperCase();
+      return String(mode || "CASH").toUpperCase();
   }
 };
 
 export type ReceiptPaymentLine = { label: string; amount: number };
 
 /** Baris nominal per metode (EDC/CASH/split) — teks template baru, baris tabel format lama. */
-export const buildReceiptPaymentDetailLines = (sale: Sale): ReceiptPaymentLine[] => {
-  if (sale.paymentMode === 'Split' && Array.isArray(sale.splitPayments) && sale.splitPayments.length > 0) {
+export const buildReceiptPaymentDetailLines = (
+  sale: Sale,
+): ReceiptPaymentLine[] => {
+  if (
+    sale.paymentMode === "Split" &&
+    Array.isArray(sale.splitPayments) &&
+    sale.splitPayments.length > 0
+  ) {
     return sale.splitPayments.map((sp) => ({
       label: splitModeToReceiptLabel(sp.mode),
       amount: Number(sp.amount || 0),
@@ -83,21 +98,22 @@ export const buildReceiptPaymentDetailLines = (sale: Sale): ReceiptPaymentLine[]
 
   const total = Number(sale.totalAmount || 0);
 
-  if (sale.paymentMode === 'Cash') {
-    const tendered = sale.receivedAmount > 0 ? Number(sale.receivedAmount) : total;
-    return [{ label: 'CASH', amount: tendered }];
+  if (sale.paymentMode === "Cash") {
+    const tendered =
+      sale.receivedAmount > 0 ? Number(sale.receivedAmount) : total;
+    return [{ label: "CASH", amount: tendered }];
   }
-  if (sale.paymentMode === 'Card' || sale.paymentMode === 'Credit') {
-    return [{ label: 'EDC', amount: total }];
+  if (sale.paymentMode === "Card" || sale.paymentMode === "Credit") {
+    return [{ label: "EDC", amount: total }];
   }
-  if (sale.paymentMode === 'QRIS' || sale.paymentMode === 'UPI') {
-    return [{ label: 'QRIS', amount: total }];
+  if (sale.paymentMode === "QRIS" || sale.paymentMode === "UPI") {
+    return [{ label: "QRIS", amount: total }];
   }
-  if (sale.paymentMode === 'Wristband') {
-    return [{ label: 'EIGER COIN', amount: total }];
+  if (sale.paymentMode === "Wristband") {
+    return [{ label: "App COIN", amount: total }];
   }
 
-  return [{ label: 'CASH', amount: total }];
+  return [{ label: "CASH", amount: total }];
 };
 
 export interface RetailReceiptTaxBreakdown {
@@ -111,10 +127,13 @@ export function computeRetailReceiptTaxBreakdown(
   settings: ShopSettings,
 ): RetailReceiptTaxBreakdown {
   const taxPercent =
-    typeof sale.taxPercent === 'number' && sale.taxPercent > 0
+    typeof sale.taxPercent === "number" && sale.taxPercent > 0
       ? sale.taxPercent
       : DEFAULT_RETAIL_TAX_PERCENT;
-  const dpp = Math.max(0, Number(sale.subtotal || 0) - Number(sale.discountAmount || 0));
+  const dpp = Math.max(
+    0,
+    Number(sale.subtotal || 0) - Number(sale.discountAmount || 0),
+  );
   const tax =
     Number(sale.taxAmount || 0) > 0
       ? Number(sale.taxAmount)
@@ -124,7 +143,7 @@ export function computeRetailReceiptTaxBreakdown(
   return { dpp, tax };
 }
 
-/** Alokasi total inklusif per baris item — pola sama en-eiger-coffee. */
+/** Alokasi total inklusif per baris item — pola sama en-App-coffee. */
 export function allocateRetailInclusiveLineTotals(sale: Sale): number[] {
   const items = sale.items || [];
   if (items.length === 0) return [];
@@ -169,26 +188,30 @@ function buildReceiptItemRowsTable(
           </tr>
         `;
     })
-    .join('');
+    .join("");
 }
 
 /**
- * Section body transaksi — layout/urutan selaras en-eiger-coffee (ITEM → TOTAL SALES → Payment Detail → pajak).
- * Retail: tanpa baris Service (Eiger Mart).
+ * Section body transaksi — layout/urutan selaras en-App-coffee (ITEM → TOTAL SALES → Payment Detail → pajak).
+ * Retail: tanpa baris Service (Retail POS).
  */
 export function generateCustomerReceiptTransactionBody(
   sale: Sale,
   settings: ShopSettings,
 ): string {
-  const currency = settings.currencySymbol || 'Rp';
+  const currency = settings.currencySymbol || "Rp";
   const money = (val: number) => formatReceiptRp(val, currency);
   const inclusiveTotals = allocateRetailInclusiveLineTotals(sale);
   const itemRowsTable = buildReceiptItemRowsTable(sale, inclusiveTotals, money);
   const taxBreakdown = computeRetailReceiptTaxBreakdown(sale, settings);
 
   const paymentLines = buildReceiptPaymentDetailLines(sale);
-  const paymentSum = paymentLines.reduce((sum, line) => sum + Number(line.amount || 0), 0);
-  const totalPayment = paymentSum > 0 ? paymentSum : Number(sale.totalAmount || 0);
+  const paymentSum = paymentLines.reduce(
+    (sum, line) => sum + Number(line.amount || 0),
+    0,
+  );
+  const totalPayment =
+    paymentSum > 0 ? paymentSum : Number(sale.totalAmount || 0);
   const changeAmount = Number(sale.changeAmount || 0);
 
   const paymentDetailRows = paymentLines
@@ -200,7 +223,7 @@ export function generateCustomerReceiptTransactionBody(
         </tr>
       `,
     )
-    .join('');
+    .join("");
 
   const changeRow =
     changeAmount > 0
@@ -210,7 +233,7 @@ export function generateCustomerReceiptTransactionBody(
           <td class="text-right bold" style="width: 45%; font-size: 12px; padding-top: 2px;">${money(changeAmount)}</td>
         </tr>
       `
-      : '';
+      : "";
 
   return `
     <div class="bold text-left" style="font-size: 11px; margin-bottom: 2px;">ITEM</div>
@@ -271,28 +294,30 @@ function buildSupplementaryReceiptSections(
   merchantName: string,
 ): string {
   const qrisRowsTable =
-    (sale.paymentMode === 'QRIS' || sale.paymentMode === 'UPI') && !sale.edcApprovalCode
+    (sale.paymentMode === "QRIS" || sale.paymentMode === "UPI") &&
+    !sale.edcApprovalCode
       ? `
       <div class="dashed-line"></div>
       <div class="text-center receipt-section" style="font-size: 10px;">
         <div>Merchant: ${escapeHTML(settings.merchantName || settings.shopName)}</div>
-        ${settings.upiId ? `<div>ID: ${escapeHTML(settings.upiId)}</div>` : ''}
-        <div>${escapeHTML(settings.upiReceiptFooter || 'Pembayaran QRIS Berhasil')}</div>
+        ${settings.upiId ? `<div>ID: ${escapeHTML(settings.upiId)}</div>` : ""}
+        <div>${escapeHTML(settings.upiReceiptFooter || "Pembayaran QRIS Berhasil")}</div>
       </div>
     `
-      : '';
+      : "";
 
   const wristbandRowsTable =
-    sale.paymentMode === 'Wristband' || sale.paymentNote?.toLowerCase().includes('coin')
+    sale.paymentMode === "Wristband" ||
+    sale.paymentNote?.toLowerCase().includes("coin")
       ? `
       <div class="dashed-line"></div>
       <div class="text-center receipt-section" style="font-size: 10px;">
-        <div class="bold">*** EIGER COIN ***</div>
-        ${sale.paymentNote ? `<div>${escapeHTML(sale.paymentNote)}</div>` : ''}
+        <div class="bold">*** App COIN ***</div>
+        ${sale.paymentNote ? `<div>${escapeHTML(sale.paymentNote)}</div>` : ""}
         <div class="bold">LUNAS</div>
       </div>
     `
-      : '';
+      : "";
 
   const edcRowsTable =
     sale.edcApprovalCode || sale.edcCardNo || sale.edcRrn
@@ -300,17 +325,17 @@ function buildSupplementaryReceiptSections(
       <div class="dashed-line"></div>
       <div class="receipt-section" style="font-size: 10px; line-height: 1.45;">
         <div class="bold text-center">*** TRANSAKSI EDC ***</div>
-        ${sale.edcBank ? `<div>Bank / Mesin: ${escapeHTML(sale.edcBank)}</div>` : ''}
-        ${maskedCard ? `<div>No. Kartu: ${escapeHTML(maskedCard)}</div>` : ''}
-        ${sale.edcApprovalCode ? `<div>Approval Code: <strong>${escapeHTML(sale.edcApprovalCode)}</strong></div>` : ''}
-        ${sale.edcRrn ? `<div>RRN: ${escapeHTML(sale.edcRrn)}</div>` : ''}
-        ${sale.edcTerminalId ? `<div>TID: ${escapeHTML(sale.edcTerminalId)}</div>` : ''}
-        ${mid ? `<div>MID: ${escapeHTML(mid)}</div>` : ''}
-        ${merchantName ? `<div>Merchant: ${escapeHTML(merchantName)}</div>` : ''}
-        ${sale.edcBatchNumber ? `<div>Batch: ${escapeHTML(sale.edcBatchNumber)}</div>` : ''}
+        ${sale.edcBank ? `<div>Bank / Mesin: ${escapeHTML(sale.edcBank)}</div>` : ""}
+        ${maskedCard ? `<div>No. Kartu: ${escapeHTML(maskedCard)}</div>` : ""}
+        ${sale.edcApprovalCode ? `<div>Approval Code: <strong>${escapeHTML(sale.edcApprovalCode)}</strong></div>` : ""}
+        ${sale.edcRrn ? `<div>RRN: ${escapeHTML(sale.edcRrn)}</div>` : ""}
+        ${sale.edcTerminalId ? `<div>TID: ${escapeHTML(sale.edcTerminalId)}</div>` : ""}
+        ${mid ? `<div>MID: ${escapeHTML(mid)}</div>` : ""}
+        ${merchantName ? `<div>Merchant: ${escapeHTML(merchantName)}</div>` : ""}
+        ${sale.edcBatchNumber ? `<div>Batch: ${escapeHTML(sale.edcBatchNumber)}</div>` : ""}
       </div>
     `
-      : '';
+      : "";
 
   return `${edcRowsTable}${qrisRowsTable}${wristbandRowsTable}`;
 }
@@ -321,24 +346,24 @@ function generateCustomerReceiptHeaderSection(
   settings: ShopSettings,
   cashierName: string,
 ): string {
-  const dateFormatted = new Date(sale.dateTime).toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
+  const dateFormatted = new Date(sale.dateTime).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
   });
 
-  const timeFormatted = new Date(sale.dateTime).toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
+  const timeFormatted = new Date(sale.dateTime).toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
   return `
     <div class="dashed-line"></div>
 
     <div class="text-center">
-      <div style="font-size: 15px;" class="bold">${escapeHTML(settings.shopName || 'EIGER MART')}</div>
-      ${settings.address ? `<div style="font-size: 10px;">${escapeHTML(settings.address)}</div>` : ''}
-      ${settings.phone ? `<div style="font-size: 10px;">Telp: ${escapeHTML(settings.phone)}</div>` : ''}
+      <div style="font-size: 15px;" class="bold">${escapeHTML(settings.shopName || "Retail POS")}</div>
+      ${settings.address ? `<div style="font-size: 10px;">${escapeHTML(settings.address)}</div>` : ""}
+      ${settings.phone ? `<div style="font-size: 10px;">Telp: ${escapeHTML(settings.phone)}</div>` : ""}
     </div>
 
     <div class="dashed-line"></div>
@@ -355,10 +380,10 @@ function generateCustomerReceiptHeaderSection(
         sale.customerName
           ? `
       <tr>
-        <td colspan="2" class="text-left">Pelanggan: ${escapeHTML(sale.customerName)}${sale.customerPhone ? ` (${escapeHTML(sale.customerPhone)})` : ''}</td>
+        <td colspan="2" class="text-left">Pelanggan: ${escapeHTML(sale.customerName)}${sale.customerPhone ? ` (${escapeHTML(sale.customerPhone)})` : ""}</td>
       </tr>
       `
-          : ''
+          : ""
       }
     </table>
 
@@ -368,7 +393,8 @@ function generateCustomerReceiptHeaderSection(
 
 /** Markup footer struk thermal existing (NPWP + terima kasih) — jangan ubah teks/layout. */
 function generateCustomerReceiptFooterSection(settings: ShopSettings): string {
-  const [receiptTaxCollectorName, receiptTaxCollectorNpwp] = getReceiptFooterTaxCollectorLines(settings);
+  const [receiptTaxCollectorName, receiptTaxCollectorNpwp] =
+    getReceiptFooterTaxCollectorLines(settings);
   return `
     <div class="dashed-line"></div>
 
@@ -439,15 +465,23 @@ export const generateCustomerThermalReceiptBody = (
   settings: ShopSettings,
   cashierName: string,
 ): string => {
-  const mid = sale.edcMerchantId || settings.merchantId || '';
-  const merchantName = sale.edcMerchantName || settings.merchantName || settings.shopName || '';
+  const mid = sale.edcMerchantId || settings.merchantId || "";
+  const merchantName =
+    sale.edcMerchantName || settings.merchantName || settings.shopName || "";
   const isCard = isCardPaymentMode(sale);
-  const maskedCard = isCard && sale.edcCardNo ? formatMaskedCardNo(sale.edcCardNo) : '';
+  const maskedCard =
+    isCard && sale.edcCardNo ? formatMaskedCardNo(sale.edcCardNo) : "";
 
   return (
     generateCustomerReceiptHeaderSection(sale, settings, cashierName) +
     generateCustomerReceiptTransactionBody(sale, settings) +
-    buildSupplementaryReceiptSections(sale, settings, maskedCard, mid, merchantName) +
+    buildSupplementaryReceiptSections(
+      sale,
+      settings,
+      maskedCard,
+      mid,
+      merchantName,
+    ) +
     generateCustomerReceiptFooterSection(settings)
   );
 };

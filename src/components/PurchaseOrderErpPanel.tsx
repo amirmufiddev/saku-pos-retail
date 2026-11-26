@@ -49,7 +49,7 @@ export const PurchaseOrderErpPanel: React.FC<{ settings: ShopSettings }> = ({ se
       setRows([]);
       setMsg({
         ok: false,
-        text: 'Company ERIN belum terdeteksi dari sesi login. Logout lalu login ulang (pastikan outlet mart aktif).',
+        text: 'Company belum terdeteksi dari sesi login. Logout lalu login ulang, lalu pilih outlet.',
       });
       setLoading(false);
       return;
@@ -105,7 +105,7 @@ export const PurchaseOrderErpPanel: React.FC<{ settings: ShopSettings }> = ({ se
   return (
     <div className="space-y-4">
       <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 text-xs text-sky-900 dark:text-sky-200">
-        PO resmi dikelola modul Purchasing ERP (company <strong>ERIN</strong> sesuai user login). POS hanya membuat PO dari Purchase Request yang sudah disetujui dan memantau statusnya.
+        PO resmi dikelola modul Purchasing ERP (company sesuai user login). POS hanya membuat PO dari Purchase Request yang sudah disetujui dan memantau statusnya.
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

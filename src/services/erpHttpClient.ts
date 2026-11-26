@@ -5,24 +5,25 @@
 
 export type ErpAuthMode =
   /** GET katalog: Bearer jika ada, else header tenant Eagle */
-  | 'jwt-or-eagle'
+  | "jwt-or-eagle"
   /** POST checkout (E1/E2): wajib Bearer ERP; tanpa Eagle */
-  | 'jwt-only'
+  | "jwt-only"
   /** Wristband / tenant: Eagle + Bearer opsional (GET config, check balance) */
-  | 'eagle-with-optional-jwt';
+  | "eagle-with-optional-jwt";
 
-const ERP_TOKEN_KEY = 'eal_erp_token';
-const SSO_TOKEN_KEY = 'eal_sso_token';
+const ERP_TOKEN_KEY = "eal_erp_token";
+const SSO_TOKEN_KEY = "eal_sso_token";
 
 export function getErpApiBaseUrl(): string {
-  const url = import.meta.env.VITE_API_URL || 'https://stag-api.eigeradventureland.dev/api';
-  return url.trim().replace(/\/$/, '');
+  const url =
+    import.meta.env.VITE_API_URL || "";
+  return url.trim().replace(/\/$/, "");
 }
 
 export function getStoredErpBearerToken(): string | null {
   const erpToken = localStorage.getItem(ERP_TOKEN_KEY);
   const ssoToken = localStorage.getItem(SSO_TOKEN_KEY);
-  const token = (erpToken || ssoToken || '').trim();
+  const token = (erpToken || ssoToken || "").trim();
   return token.length > 0 ? token : null;
 }
 
@@ -37,7 +38,9 @@ export async function resolveErpBearerToken(): Promise<string | null> {
     };
     const getStored =
       win.electronAPI?.sso?.getStoredToken ||
-      (win.electron?.invoke ? () => win.electron!.invoke!('get-stored-sso-token') : null);
+      (win.electron?.invoke
+        ? () => win.electron!.invoke!("get-stored-sso-token")
+        : null);
     if (getStored) {
       const stored = await getStored();
       if (stored && String(stored).trim()) {
@@ -53,20 +56,20 @@ export async function resolveErpBearerToken(): Promise<string | null> {
 }
 
 function readEagleTenantHeaders(): Record<string, string> {
-  const appName = import.meta.env.VITE_EAL_APP_NAME || 'EALxEIGERMART';
-  const apiKey = import.meta.env.VITE_EAL_API_KEY || '';
-  const appKey = import.meta.env.VITE_EAL_APP_KEY || '';
+  const appName = import.meta.env.VITE_EAL_APP_NAME || "RETAILPOS";
+  const apiKey = import.meta.env.VITE_EAL_API_KEY || "";
+  const appKey = import.meta.env.VITE_EAL_APP_KEY || "";
   const headers: Record<string, string> = {};
-  if (appName) headers['app-name'] = appName;
-  if (apiKey) headers['api-key'] = apiKey;
-  if (appKey) headers['app-key'] = appKey;
+  if (appName) headers["app-name"] = appName;
+  if (apiKey) headers["api-key"] = apiKey;
+  if (appKey) headers["app-key"] = appKey;
   return headers;
 }
 
 export class ErpAuthError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'ErpAuthError';
+    this.name = "ErpAuthError";
   }
 }
 
@@ -75,7 +78,7 @@ export class ErpRateLimitError extends Error {
 
   constructor(message: string, retryAfterMs: number) {
     super(message);
-    this.name = 'ErpRateLimitError';
+    this.name = "ErpRateLimitError";
     this.retryAfterMs = retryAfterMs;
   }
 }
@@ -95,14 +98,14 @@ export function getErpRateLimitRetryMs(): number {
 
 function applyRateLimitFromResponse(response: Response): void {
   if (response.status !== 429) return;
-  const retryAfterHeader = response.headers.get('Retry-After');
+  const retryAfterHeader = response.headers.get("Retry-After");
   const parsed = retryAfterHeader ? parseInt(retryAfterHeader, 10) : NaN;
   const waitMs = Number.isFinite(parsed) && parsed > 0 ? parsed * 1000 : 90_000;
   erpRateLimitUntil = Date.now() + waitMs;
 }
 
 async function sleep(ms: number): Promise<void> {
-  await new Promise(resolve => setTimeout(resolve, ms));
+  await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -110,35 +113,35 @@ async function sleep(ms: number): Promise<void> {
  * @throws ErpAuthError jika mode jwt-only dan token tidak ada
  */
 export async function buildErpAuthHeaders(
-  mode: ErpAuthMode = 'jwt-or-eagle',
+  mode: ErpAuthMode = "jwt-or-eagle",
 ): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   };
 
   const token = await resolveErpBearerToken();
 
-  if (mode === 'jwt-only') {
+  if (mode === "jwt-only") {
     if (!token) {
       throw new ErpAuthError(
-        'Sesi ERP belum aktif. Login kasir (PIN) dan pastikan exchange JWT (Postman 0.2) berhasil.',
+        "Sesi ERP belum aktif. Login kasir (PIN) dan pastikan exchange JWT (Postman 0.2) berhasil.",
       );
     }
-    headers['Authorization'] = `Bearer ${token}`;
+    headers["Authorization"] = `Bearer ${token}`;
     return headers;
   }
 
-  if (mode === 'eagle-with-optional-jwt') {
+  if (mode === "eagle-with-optional-jwt") {
     Object.assign(headers, readEagleTenantHeaders());
     if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
+      headers["Authorization"] = `Bearer ${token}`;
     }
     return headers;
   }
 
   // jwt-or-eagle
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+    headers["Authorization"] = `Bearer ${token}`;
     return headers;
   }
 
@@ -147,7 +150,7 @@ export async function buildErpAuthHeaders(
 }
 
 export function isOfflineCheckoutAllowed(): boolean {
-  return import.meta.env.VITE_ALLOW_OFFLINE_CHECKOUT === 'true';
+  return import.meta.env.VITE_ALLOW_OFFLINE_CHECKOUT === "true";
 }
 
 /** Opsional (legacy); loading UI hanya saat checkout/bayar di POSBillingView. */
@@ -173,8 +176,8 @@ export async function erpHttpRequest(
     );
   }
 
-  const method = (init.method || 'GET').toUpperCase();
-  const dedupeKey = method === 'GET' ? url : '';
+  const method = (init.method || "GET").toUpperCase();
+  const dedupeKey = method === "GET" ? url : "";
 
   if (dedupeKey && inFlightGetRequests.has(dedupeKey)) {
     return inFlightGetRequests.get(dedupeKey)!;

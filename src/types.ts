@@ -13,21 +13,21 @@ export interface ShopSettings {
   currencySymbol: string;
   defaultTaxPercent: number; // e.g. 0, 5, 12, 18
   lowStockThreshold: number; // e.g. 10
-  receiptType: 'thermal' | 'a4';
-  receiptSize?: '58mm' | '80mm' | 'a4';
-  receiptTemplate?: 'thermal' | 'a4' | 'compact' | 'modern' | 'minimal';
+  receiptType: "thermal" | "a4";
+  receiptSize?: "58mm" | "80mm" | "a4";
+  receiptTemplate?: "thermal" | "a4" | "compact" | "modern" | "minimal";
   footerMessage?: string;
   returnPolicyText?: string;
   qrCodeText?: string;
   decimalPrecision?: number; // 2, 3
   dateFormat?: string; // YYYY-MM-DD, DD/MM/YYYY
-  timeFormat?: '12h' | '24h';
+  timeFormat?: "12h" | "24h";
   language?: string;
   selectedPrinter?: string;
   enableCameraScanner: boolean;
-  theme: 'light' | 'dark';
+  theme: "light" | "dark";
   isSetupCompleted: boolean;
-  backupFrequency?: 'daily' | 'weekly' | 'monthly';
+  backupFrequency?: "daily" | "weekly" | "monthly";
   lastBackupDate?: string;
   requireManagerPinForDiscount?: boolean;
   discountThresholdPercent?: number;
@@ -49,27 +49,24 @@ export interface ShopSettings {
   merchantId?: string;
   showTaxOnReceipt?: boolean;
   inclusiveTaxNote?: string;
-  edcConfigurations?: import('./types/edc-config').EdcConfiguration[];
+  edcConfigurations?: import("./types/edc-config").EdcConfiguration[];
 }
 
-export const DEFAULT_COMPANY_NAME = 'PT Eiger Ecoretail Nusantara (ERIN)';
+export const DEFAULT_COMPANY_NAME = "Retail POS";
 
 /** Footer struk: pemungut pajak (baris 1) + NPWP collector (baris 2). */
-export const DEFAULT_RECEIPT_TAX_COLLECTOR_NAME =
-  'Pemungut Pajak PT Eiger Ecoretail Nusantara (ERIN)';
-export const DEFAULT_RECEIPT_TAX_COLLECTOR_NPWP = 'NPWP: 1000.0000.0831.0043';
+export const DEFAULT_RECEIPT_TAX_COLLECTOR_NAME = "Pemungut Pajak";
+export const DEFAULT_RECEIPT_TAX_COLLECTOR_NPWP = "NPWP: 00.000.000.0-000.000";
 
 export const getReceiptFooterTaxCollectorLines = (
-  _settings?: Pick<ShopSettings, 'companyName'>
-): readonly [string, string] => [DEFAULT_RECEIPT_TAX_COLLECTOR_NAME, DEFAULT_RECEIPT_TAX_COLLECTOR_NPWP];
+  _settings?: Pick<ShopSettings, "companyName">,
+): readonly [string, string] => [
+  DEFAULT_RECEIPT_TAX_COLLECTOR_NAME,
+  DEFAULT_RECEIPT_TAX_COLLECTOR_NPWP,
+];
 
-export const DEFAULT_INCLUSIVE_TAX_NOTE = `All Price are Inclusive Tax
-PT Eiger Ecoretail Nusantara (ERIN)
-NPWP : 1000.0000.0831.0043
-Sahid Sudirman Center 27th Floor, Jl. Jend
-. Sudirman No.Kav. 86, RT.10/RW.11, Karet
-Tengsin, Kota Jakarta Pusat, Daerah Khusus
-Ibukota Jakarta 10220`;
+export const DEFAULT_INCLUSIVE_TAX_NOTE = `Harga sudah termasuk pajak
+Retail POS`;
 export interface Branch {
   id: string;
   name: string;
@@ -111,7 +108,11 @@ export interface UnitConversion {
   factor: number;
 }
 
-export type ProductSyncStatus = 'pending_sync' | 'syncing' | 'synced' | 'failed_sync';
+export type ProductSyncStatus =
+  | "pending_sync"
+  | "syncing"
+  | "synced"
+  | "failed_sync";
 
 export interface Product {
   id: string;
@@ -187,7 +188,14 @@ export interface SaleItem {
 }
 
 export interface SplitPayment {
-  mode: 'Cash' | 'QRIS' | 'Card' | 'Wallet' | 'Gift Voucher' | 'Store Credit' | 'UPI';
+  mode:
+    | "Cash"
+    | "QRIS"
+    | "Card"
+    | "Wallet"
+    | "Gift Voucher"
+    | "Store Credit"
+    | "UPI";
   amount: number;
 }
 
@@ -204,21 +212,29 @@ export interface Sale {
   taxAmount: number;
   taxPercent: number;
   discountAmount: number;
-  discountType?: 'flat' | 'percent' | 'loyalty' | 'coupon' | 'wholesale';
+  discountType?: "flat" | "percent" | "loyalty" | "coupon" | "wholesale";
   /** Selisih pembulatan rupiah (±) agar total final selaras harga jual × qty. */
   roundingAmount?: number;
   totalAmount: number;
   receivedAmount: number;
   changeAmount: number;
-  paymentMode: 'Cash' | 'QRIS' | 'Card' | 'Credit' | 'Split' | 'Wristband' | 'Unknown' | 'UPI';
+  paymentMode:
+    | "Cash"
+    | "QRIS"
+    | "Card"
+    | "Credit"
+    | "Split"
+    | "Wristband"
+    | "Unknown"
+    | "UPI";
   splitPayments?: SplitPayment[];
   totalProfit: number;
-  status: 'Completed' | 'Cancelled' | 'Refunded' | 'Partially Refunded';
+  status: "Completed" | "Cancelled" | "Refunded" | "Partially Refunded";
   notes?: string;
   cashierName?: string;
   merchantUpiId?: string;
   paymentNote?: string;
-  paymentStatus?: 'Paid' | 'Pending';
+  paymentStatus?: "Paid" | "Pending";
   edcApprovalCode?: string;
   edcRrn?: string;
   edcCardNo?: string;
@@ -227,11 +243,11 @@ export interface Sale {
   edcMerchantName?: string;
   edcBatchNumber?: string;
   edcBank?: string;
-  source?: 'erp' | 'local';
+  source?: "erp" | "local";
   /** Checkout dari mesin kasir ini (bukan mirror pull ERP). */
   originatedOnTerminal?: boolean;
   /** Status push ke eal-erp setelah simpan lokal */
-  erpSyncStatus?: 'pending' | 'syncing' | 'synced' | 'failed';
+  erpSyncStatus?: "pending" | "syncing" | "synced" | "failed";
   erpSyncError?: string;
 }
 
@@ -248,14 +264,14 @@ export interface HeldBill {
   totalAmount?: number;
   discountAmount?: number;
   taxPercent?: number;
-  source?: 'erp' | 'local';
+  source?: "erp" | "local";
 }
 
 export interface CustomerLedgerEntry {
   id: string;
   customerId: string;
   date: string;
-  type: 'SaleCredit' | 'PaymentReceived' | 'Adjustment';
+  type: "SaleCredit" | "PaymentReceived" | "Adjustment";
   referenceNo: string;
   debit: number;
   credit: number;
@@ -278,7 +294,7 @@ export interface Customer {
   outstandingDues: number;
   creditLimit?: number;
   dueDate?: string;
-  tag: 'VIP' | 'Regular' | 'Wholesale' | 'Distributor';
+  tag: "VIP" | "Regular" | "Wholesale" | "Distributor";
   branchId?: string;
   erpCustomerId?: string;
   erpSyncError?: string;
@@ -315,7 +331,7 @@ export interface PurchaseOrder {
   supplierName: string;
   orderDate: string;
   receivedDate?: string;
-  status: 'Draft' | 'Ordered' | 'Received' | 'Cancelled';
+  status: "Draft" | "Ordered" | "Received" | "Cancelled";
   items: POItem[];
   totalAmount: number;
   notes?: string;
@@ -327,13 +343,13 @@ export interface PurchaseOrder {
   erpSyncError?: string;
 }
 
-export type ExpenseCategory = 
-  | 'Rent' 
-  | 'Electricity' 
-  | 'Salary' 
-  | 'Internet' 
-  | 'Transport' 
-  | 'Miscellaneous';
+export type ExpenseCategory =
+  | "Rent"
+  | "Electricity"
+  | "Salary"
+  | "Internet"
+  | "Transport"
+  | "Miscellaneous";
 
 export interface Expense {
   id: string;
@@ -341,40 +357,107 @@ export interface Expense {
   category: ExpenseCategory;
   amount: number;
   date: string; // YYYY-MM-DD
-  paymentMode: 'Cash' | 'QRIS' | 'Bank' | 'Card' | 'UPI';
+  paymentMode: "Cash" | "QRIS" | "Bank" | "Card" | "UPI";
   notes?: string;
   branchId?: string;
   createdAt: string;
 }
 
-export type EmployeeRole = 'Owner' | 'Cashier' | 'Inventory Staff' | 'Accountant' | 'Manager';
+export type EmployeeRole =
+  | "Owner"
+  | "Cashier"
+  | "Inventory Staff"
+  | "Accountant"
+  | "Manager";
 
 export const ROLE_PERMISSIONS: Record<EmployeeRole, TabType[]> = {
   Owner: [
-    'dashboard', 'pos', 'cash_register', 'sales_history', 'returns',
-    'products', 'smart_reorder', 'stock_in', 'purchase_orders', 'inventory_intel',
-    'customers', 'suppliers', 'expenses', 'price_history', 'reports',
-    'branches', 'employees', 'attendance', 'barcodes', 'recycle_bin',
-    'health_monitor', 'audit_logs', 'backup', 'settings', 'global_settings'
+    "dashboard",
+    "pos",
+    "cash_register",
+    "sales_history",
+    "returns",
+    "products",
+    "smart_reorder",
+    "stock_in",
+    "purchase_orders",
+    "inventory_intel",
+    "customers",
+    "suppliers",
+    "expenses",
+    "price_history",
+    "reports",
+    "branches",
+    "employees",
+    "attendance",
+    "barcodes",
+    "recycle_bin",
+    "health_monitor",
+    "audit_logs",
+    "backup",
+    "settings",
+    "global_settings",
   ],
   Manager: [
-    'dashboard', 'pos', 'cash_register', 'sales_history', 'returns',
-    'products', 'smart_reorder', 'stock_in', 'purchase_orders', 'inventory_intel',
-    'customers', 'suppliers', 'expenses', 'price_history', 'reports',
-    'branches', 'employees', 'attendance', 'barcodes', 'recycle_bin',
-    'health_monitor', 'audit_logs', 'global_settings'
+    "dashboard",
+    "pos",
+    "cash_register",
+    "sales_history",
+    "returns",
+    "products",
+    "smart_reorder",
+    "stock_in",
+    "purchase_orders",
+    "inventory_intel",
+    "customers",
+    "suppliers",
+    "expenses",
+    "price_history",
+    "reports",
+    "branches",
+    "employees",
+    "attendance",
+    "barcodes",
+    "recycle_bin",
+    "health_monitor",
+    "audit_logs",
+    "global_settings",
   ],
   Cashier: [
-    'pos', 'cash_register', 'sales_history', 'returns', 'customers', 'attendance', 'dashboard', 'global_settings'
+    "pos",
+    "cash_register",
+    "sales_history",
+    "returns",
+    "customers",
+    "attendance",
+    "dashboard",
+    "global_settings",
   ],
-  'Inventory Staff': [
-    'dashboard', 'products', 'smart_reorder', 'stock_in', 'purchase_orders', 'inventory_intel',
-    'suppliers', 'barcodes', 'attendance', 'global_settings'
+  "Inventory Staff": [
+    "dashboard",
+    "products",
+    "smart_reorder",
+    "stock_in",
+    "purchase_orders",
+    "inventory_intel",
+    "suppliers",
+    "barcodes",
+    "attendance",
+    "global_settings",
   ],
   Accountant: [
-    'dashboard', 'sales_history', 'cash_register', 'returns', 'expenses', 'reports',
-    'customers', 'suppliers', 'price_history', 'attendance', 'global_settings'
-  ]
+    "dashboard",
+    "sales_history",
+    "cash_register",
+    "returns",
+    "expenses",
+    "reports",
+    "customers",
+    "suppliers",
+    "price_history",
+    "attendance",
+    "global_settings",
+  ],
 };
 
 export interface Employee {
@@ -387,7 +470,7 @@ export interface Employee {
   role: EmployeeRole;
   pin: string; // 4-digit security PIN
   photoUrl?: string;
-  status: 'Active' | 'Inactive';
+  status: "Active" | "Inactive";
   branchId?: string;
   nik?: string;
   jabatan?: string;
@@ -401,7 +484,7 @@ export interface AttendanceRecord {
   checkInTime: string; // HH:MM AM/PM
   checkOutTime?: string;
   workingHours?: number;
-  status: 'Present' | 'Late' | 'Half Day' | 'Absent';
+  status: "Present" | "Late" | "Half Day" | "Absent";
 }
 
 export interface SaleReturn {
@@ -412,7 +495,7 @@ export interface SaleReturn {
   date: string;
   customerName: string;
   refundAmount: number;
-  reason: 'Defective' | 'Expired' | 'Wrong Item' | 'Customer Changed Mind';
+  reason: "Defective" | "Expired" | "Wrong Item" | "Customer Changed Mind";
   items: {
     productId: string;
     productName: string;
@@ -446,7 +529,7 @@ export interface CashRegisterShift {
   id: string;
   cashierName: string;
   startTime: string; // ISO
-  endTime?: string;  // ISO
+  endTime?: string; // ISO
   openingCash: number;
   closingCash?: number;
   expectedCash?: number;
@@ -454,7 +537,7 @@ export interface CashRegisterShift {
   cashInTotal: number;
   cashOutTotal: number;
   safeDepositTotal: number;
-  status: 'Open' | 'Closed';
+  status: "Open" | "Closed";
   notes?: string;
 }
 
@@ -462,7 +545,7 @@ export interface CashTransaction {
   id: string;
   shiftId: string;
   timestamp: string;
-  type: 'CashIn' | 'CashOut' | 'SafeDeposit';
+  type: "CashIn" | "CashOut" | "SafeDeposit";
   amount: number;
   reason: string;
   cashierName: string;
@@ -489,7 +572,7 @@ export interface CategoryNode {
 
 export interface RecycleBinItem {
   id: string;
-  type: 'Product' | 'Customer' | 'Supplier' | 'Sale' | 'Expense';
+  type: "Product" | "Customer" | "Supplier" | "Sale" | "Expense";
   originalId: string;
   title: string;
   data: any;
@@ -507,17 +590,66 @@ export interface UpdatePackage {
 declare global {
   interface Window {
     electronAPI?: {
-      exportDatabaseFile: (dataString: string) => Promise<{ success: boolean; filePath?: string }>;
-      importDatabaseFile: () => Promise<{ success: boolean; content?: string; filePath?: string }>;
-      printReceipt: (options?: { htmlContent?: string; silent?: boolean; deviceName?: string; openCashDrawer?: boolean; paymentMode?: string }) => Promise<{ success: boolean; failureReason?: string; error?: string; message?: string }>;
-      checkForUpdates?: () => Promise<{ success: boolean; result?: any; error?: string }>;
+      exportDatabaseFile: (
+        dataString: string,
+      ) => Promise<{ success: boolean; filePath?: string }>;
+      importDatabaseFile: () => Promise<{
+        success: boolean;
+        content?: string;
+        filePath?: string;
+      }>;
+      printReceipt: (options?: {
+        htmlContent?: string;
+        silent?: boolean;
+        deviceName?: string;
+        openCashDrawer?: boolean;
+        paymentMode?: string;
+      }) => Promise<{
+        success: boolean;
+        failureReason?: string;
+        error?: string;
+        message?: string;
+      }>;
+      checkForUpdates?: () => Promise<{
+        success: boolean;
+        result?: any;
+        error?: string;
+      }>;
       getInitialUpdateStatus?: () => Promise<any>;
       restartAndInstall?: () => void;
-      onUpdateStatus?: (callback: (data: { status: 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error'; info?: any; progress?: any; error?: string }) => void) => () => void;
+      onUpdateStatus?: (
+        callback: (data: {
+          status:
+            | "available"
+            | "not-available"
+            | "downloading"
+            | "downloaded"
+            | "error";
+          info?: any;
+          progress?: any;
+          error?: string;
+        }) => void,
+      ) => () => void;
       db?: {
-        recordSaleAtomic: (params: { sale: any; items: any[]; outboxItem: any }) => Promise<{ success: boolean; saleId: string; invoiceNumber: string }>;
-        recordSaleAtomicSync: (params: { sale: any; items: any[]; outboxItem: any }) => { success: boolean; result?: any; error?: string };
-        listSalesWithItemsSync?: () => { success: boolean; sales?: any[]; error?: string };
+        recordSaleAtomic: (params: {
+          sale: any;
+          items: any[];
+          outboxItem: any;
+        }) => Promise<{
+          success: boolean;
+          saleId: string;
+          invoiceNumber: string;
+        }>;
+        recordSaleAtomicSync: (params: {
+          sale: any;
+          items: any[];
+          outboxItem: any;
+        }) => { success: boolean; result?: any; error?: string };
+        listSalesWithItemsSync?: () => {
+          success: boolean;
+          sales?: any[];
+          error?: string;
+        };
         getMaxInvoiceSequenceForYearSync?: (params: {
           dayPrefix?: string;
           prefix?: string;
@@ -526,17 +658,39 @@ declare global {
         getPendingOutboxItems: (limit?: number) => Promise<any[]>;
         getOutboxItemBySaleId: (saleId: string) => Promise<any | null>;
         markOutboxInFlight: (ids: string[]) => Promise<number>;
-        markOutboxInFlightSync: (ids: string[]) => { success: boolean; count?: number; error?: string };
+        markOutboxInFlightSync: (ids: string[]) => {
+          success: boolean;
+          count?: number;
+          error?: string;
+        };
         markOutboxSynced: (id: string, serverRef?: string) => Promise<boolean>;
-        markOutboxSyncedSync: (params: { id: string; serverRef?: string }) => { success: boolean; updated?: boolean; error?: string };
-        markOutboxRetryWait: (id: string, errorMsg: string, backoffMs: number) => Promise<boolean>;
-        markOutboxRetryWaitSync: (params: { id: string; errorMsg: string; backoffMs: number }) => { success: boolean; updated?: boolean; error?: string };
+        markOutboxSyncedSync: (params: { id: string; serverRef?: string }) => {
+          success: boolean;
+          updated?: boolean;
+          error?: string;
+        };
+        markOutboxRetryWait: (
+          id: string,
+          errorMsg: string,
+          backoffMs: number,
+        ) => Promise<boolean>;
+        markOutboxRetryWaitSync: (params: {
+          id: string;
+          errorMsg: string;
+          backoffMs: number;
+        }) => { success: boolean; updated?: boolean; error?: string };
         markOutboxNeedsReview: (id: string, reason: string) => Promise<boolean>;
-        markOutboxNeedsReviewSync: (params: { id: string; reason: string }) => { success: boolean; updated?: boolean; error?: string };
+        markOutboxNeedsReviewSync: (params: { id: string; reason: string }) => {
+          success: boolean;
+          updated?: boolean;
+          error?: string;
+        };
         requeueNeedsReviewOutbox: () => Promise<number>;
         reclaimStalledInFlightOutbox: (maxAgeMs?: number) => Promise<number>;
         reconcileMissingOutboxFromSales: () => Promise<number>;
-        migrateFromLegacyJson: (legacyData: any) => Promise<{ success: boolean; salesCount?: number; error?: string }>;
+        migrateFromLegacyJson: (
+          legacyData: any,
+        ) => Promise<{ success: boolean; salesCount?: number; error?: string }>;
       };
       isElectron?: boolean;
       platform?: string;
@@ -545,36 +699,36 @@ declare global {
   }
 }
 
-export type TabType = 
-  | 'dashboard'
-  | 'pos'
-  | 'products'
-  | 'stock_in'
-  | 'customers'
-  | 'suppliers'
-  | 'purchase_orders'
-  | 'expenses'
-  | 'employees'
-  | 'attendance'
-  | 'cash_register'
-  | 'calendar'
-  | 'reorder_engine'
-  | 'smart_reorder'
-  | 'price_history'
-  | 'branches'
-  | 'sales_history'
-  | 'returns'
-  | 'inventory_intel'
-  | 'reports'
-  | 'barcodes'
-  | 'label_designer'
-  | 'backup'
-  | 'audit_logs'
-  | 'recycle_bin'
-  | 'health_monitor'
-  | 'updates'
-  | 'settings'
-  | 'global_settings';
+export type TabType =
+  | "dashboard"
+  | "pos"
+  | "products"
+  | "stock_in"
+  | "customers"
+  | "suppliers"
+  | "purchase_orders"
+  | "expenses"
+  | "employees"
+  | "attendance"
+  | "cash_register"
+  | "calendar"
+  | "reorder_engine"
+  | "smart_reorder"
+  | "price_history"
+  | "branches"
+  | "sales_history"
+  | "returns"
+  | "inventory_intel"
+  | "reports"
+  | "barcodes"
+  | "label_designer"
+  | "backup"
+  | "audit_logs"
+  | "recycle_bin"
+  | "health_monitor"
+  | "updates"
+  | "settings"
+  | "global_settings";
 
 export interface DashboardMetrics {
   todaySalesAmount: number;
@@ -591,7 +745,5 @@ export interface DashboardMetrics {
   heldBillsCount: number;
 }
 
-export * from './types/edc-config';
-export * from './types/sync';
-
-
+export * from "./types/edc-config";
+export * from "./types/sync";

@@ -1,43 +1,59 @@
-import React, { useState, useEffect, useRef, useMemo, useDeferredValue, useCallback } from 'react';
-import { flushSync } from 'react-dom';
-import { DEFAULT_CUSTOMER_NAME } from '../constants/customer';
-import { Product, CartItem, ShopSettings, Sale } from '../types';
-import { CheckoutProcessingOverlay } from './CheckoutProcessingOverlay';
-import { UPIPaymentModal } from './UPIPaymentModal';
-import { WristbandPaymentModal } from './WristbandPaymentModal';
-import { EdcPaymentModal } from './EdcPaymentModal';
-import type { EdcProcessPaymentResult } from '../services/edcService';
-import type { EdcConfiguration, EdcPaymentType } from '../types/edc-config';
-import { UPIPaymentService } from '../services/paymentService';
-import { sqliteDB } from '../db/sqliteStorage';
-import { playPosSuccessBeep, playPosErrorBeep } from '../utils/sound';
-import { convertRupiahToCoins, formatCoins, isEigerCoinProduct } from '../utils/eigerCoin.util';
-import { resolveEigerCoinPaymentMethodId } from '../services/eigerCoinApi.service';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useDeferredValue,
+  useCallback,
+} from "react";
+import { flushSync } from "react-dom";
+import { DEFAULT_CUSTOMER_NAME } from "../constants/customer";
+import { Product, CartItem, ShopSettings, Sale } from "../types";
+import { CheckoutProcessingOverlay } from "./CheckoutProcessingOverlay";
+import { UPIPaymentModal } from "./UPIPaymentModal";
+import { WristbandPaymentModal } from "./WristbandPaymentModal";
+import { EdcPaymentModal } from "./EdcPaymentModal";
+import type { EdcProcessPaymentResult } from "../services/edcService";
+import type { EdcConfiguration, EdcPaymentType } from "../types/edc-config";
+import { UPIPaymentService } from "../services/paymentService";
+import { sqliteDB } from "../db/sqliteStorage";
+import { playPosSuccessBeep, playPosErrorBeep } from "../utils/sound";
+import {
+  convertRupiahToCoins,
+  formatCoins,
+  isStoreCoinProduct,
+} from "../utils/storeCoin.util";
+import { resolveStoreCoinPaymentMethodId } from "../services/storeCoinApi.service";
 import {
   PosBillingApiService,
   ErpPaymentMethod,
   ErpProductTypeGroup,
   PaymentMethodsSource,
   isUuid,
-} from '../services/posBillingApi.service';
-import { getStoredErpBearerToken } from '../services/erpHttpClient';
-import { OutletApiService } from '../services/outletApi.service';
-import { ShiftApiService } from '../services/shiftApi.service';
-import { getOrCreatePaymentIdempotencyKey } from '../utils/checkoutIdempotency';
+} from "../services/posBillingApi.service";
+import { getStoredErpBearerToken } from "../services/erpHttpClient";
+import { OutletApiService } from "../services/outletApi.service";
+import { ShiftApiService } from "../services/shiftApi.service";
+import { getOrCreatePaymentIdempotencyKey } from "../utils/checkoutIdempotency";
 import {
   pickMatchingPaymentMethod,
   resolveErpPaymentMethodId,
   resolveErpPaymentMethodMode,
   isManualEdcPaymentMethod,
   sortErpPaymentMethods,
-} from '../utils/erpPaymentMethod.util';
+} from "../utils/erpPaymentMethod.util";
 import {
   isProductCheckoutReadyResolved,
   resolveCheckoutProductIdResolved,
-} from '../utils/resolveCheckoutProductId';
-import { scheduleBatchFetchErpStockSums } from '../services/productErpStock.service';
-import { formatCurrencyId, formatNumberId, parseRupiahInput, sanitizePhoneInput } from '../utils/formatNumberId';
-import { EdcService } from '../services/edcService';
+} from "../utils/resolveCheckoutProductId";
+import { scheduleBatchFetchErpStockSums } from "../services/productErpStock.service";
+import {
+  formatCurrencyId,
+  formatNumberId,
+  parseRupiahInput,
+  sanitizePhoneInput,
+} from "../utils/formatNumberId";
+import { EdcService } from "../services/edcService";
 import {
   computeInclusiveTaxTotals,
   resolveCartLineDppFromProduct,
@@ -45,12 +61,15 @@ import {
   resolveProductDisplayFinalPrice,
   resolveEffectiveRetailTaxPercent,
   sumCartFinalInclTax,
-} from '../utils/productPricing.util';
-import { appLogger } from '../libs/appLogger';
-import { schedulePosSaleErpSync } from '../services/posSaleErpSync.service';
+} from "../utils/productPricing.util";
+import { appLogger } from "../libs/appLogger";
+import { schedulePosSaleErpSync } from "../services/posSaleErpSync.service";
 
-const LOG_BILLING = 'POSBillingView';
-import { PromotionApiService, Promotion } from '../services/promotionApi.service';
+const LOG_BILLING = "POSBillingView";
+import {
+  PromotionApiService,
+  Promotion,
+} from "../services/promotionApi.service";
 import {
   Barcode,
   Search,
@@ -87,7 +106,7 @@ import {
   Loader2,
   Bookmark,
   Clock,
-} from 'lucide-react';
+} from "lucide-react";
 interface POSBillingViewProps {
   products: Product[];
   settings: ShopSettings;
@@ -95,7 +114,7 @@ interface POSBillingViewProps {
     cartItems: CartItem[],
     customerName: string,
     customerPhone: string,
-    paymentMode: 'Cash' | 'QRIS' | 'Card' | 'Credit' | 'Wristband' | 'UPI',
+    paymentMode: "Cash" | "QRIS" | "Card" | "Credit" | "Wristband" | "UPI",
     receivedAmount: number,
     discountAmount: number,
     taxPercent: number,
@@ -104,7 +123,7 @@ interface POSBillingViewProps {
       paymentMethodId?: string;
       merchantUpiId?: string;
       paymentNote?: string;
-      paymentStatus?: 'Paid' | 'Pending';
+      paymentStatus?: "Paid" | "Pending";
       edcApprovalCode?: string;
       edcRrn?: string;
       edcCardNo?: string;
@@ -112,7 +131,7 @@ interface POSBillingViewProps {
       edcBatchNumber?: string;
       edcBank?: string;
       erpTrxCode?: string;
-    }
+    },
   ) => Sale;
   onOpenCameraScanner: () => void;
   scannedBarcode: string | null;
@@ -128,53 +147,74 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   onClearScannedBarcode,
 }) => {
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [existingErpTrxCode, setExistingErpTrxCode] = useState<string | undefined>(undefined);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [existingErpTrxCode, setExistingErpTrxCode] = useState<
+    string | undefined
+  >(undefined);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
 
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [paymentMode, setPaymentMode] = useState<'Cash' | 'QRIS' | 'Card' | 'Credit' | 'Wristband'>('QRIS');
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [paymentMode, setPaymentMode] = useState<
+    "Cash" | "QRIS" | "Card" | "Credit" | "Wristband"
+  >("QRIS");
 
   const [discountInput, setDiscountInput] = useState<number>(0);
   const [taxPercentInput, setTaxPercentInput] = useState<number>(
-    typeof settings.defaultTaxPercent === 'number' && settings.defaultTaxPercent > 0
+    typeof settings.defaultTaxPercent === "number" &&
+      settings.defaultTaxPercent > 0
       ? settings.defaultTaxPercent
-      : 11
+      : 11,
   );
-  const [receivedAmountInput, setReceivedAmountInput] = useState<string>('');
+  const [receivedAmountInput, setReceivedAmountInput] = useState<string>("");
   const [isUpiModalOpen, setIsUpiModalOpen] = useState<boolean>(false);
-  const [isWristbandModalOpen, setIsWristbandModalOpen] = useState<boolean>(false);
+  const [isWristbandModalOpen, setIsWristbandModalOpen] =
+    useState<boolean>(false);
   const [isEdcModalOpen, setIsEdcModalOpen] = useState<boolean>(false);
-  const [edcPaymentType, setEdcPaymentType] = useState<EdcPaymentType>('QRIS');
-  const [draftInvoiceNumber, setDraftInvoiceNumber] = useState<string>('');
-  const [manualEdcRefCode, setManualEdcRefCode] = useState<string>('');
+  const [edcPaymentType, setEdcPaymentType] = useState<EdcPaymentType>("QRIS");
+  const [draftInvoiceNumber, setDraftInvoiceNumber] = useState<string>("");
+  const [manualEdcRefCode, setManualEdcRefCode] = useState<string>("");
   const [isPricingExpanded, setIsPricingExpanded] = useState<boolean>(false);
 
   // ERP Promotions State (GET /promotions?outlet_id=...)
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [selectedPromo, setSelectedPromo] = useState<Promotion | null>(null);
   const [isPromoModalOpen, setIsPromoModalOpen] = useState<boolean>(false);
-  const [promoCodeInput, setPromoCodeInput] = useState<string>('');
+  const [promoCodeInput, setPromoCodeInput] = useState<string>("");
   const [promoCodeError, setPromoCodeError] = useState<string | null>(null);
   const [isLoadingPromos, setIsLoadingPromos] = useState<boolean>(false);
 
   // Live ERP Catalog & Payment Methods State (prioritaskan produk UUID resmi ERP)
   const [localProducts, setLocalProducts] = useState<Product[]>(() => {
-    const validErp = (products || []).filter(p => isUuid(p.id));
+    const validErp = (products || []).filter((p) => isUuid(p.id));
     return validErp.length > 0 ? validErp : products || [];
   });
-  const [erpPaymentMethods, setErpPaymentMethods] = useState<ErpPaymentMethod[]>(() => {
-    return sortErpPaymentMethods(PosBillingApiService.getDefaultPaymentMethods());
+  const [erpPaymentMethods, setErpPaymentMethods] = useState<
+    ErpPaymentMethod[]
+  >(() => {
+    return sortErpPaymentMethods(
+      PosBillingApiService.getDefaultPaymentMethods(),
+    );
   });
-  const [paymentMethodsSource, setPaymentMethodsSource] = useState<PaymentMethodsSource>('local_builtin');
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<ErpPaymentMethod | null>(() => {
-    const defaults = sortErpPaymentMethods(PosBillingApiService.getDefaultPaymentMethods());
-    return defaults.find(m => resolveErpPaymentMethodMode(m) === 'QRIS') || defaults[0] || null;
-  });
-  const [isLoadingPaymentMethods, setIsLoadingPaymentMethods] = useState<boolean>(false);
+  const [paymentMethodsSource, setPaymentMethodsSource] =
+    useState<PaymentMethodsSource>("local_builtin");
+  const [selectedPaymentMethod, setSelectedPaymentMethod] =
+    useState<ErpPaymentMethod | null>(() => {
+      const defaults = sortErpPaymentMethods(
+        PosBillingApiService.getDefaultPaymentMethods(),
+      );
+      return (
+        defaults.find((m) => resolveErpPaymentMethodMode(m) === "QRIS") ||
+        defaults[0] ||
+        null
+      );
+    });
+  const [isLoadingPaymentMethods, setIsLoadingPaymentMethods] =
+    useState<boolean>(false);
   const [isLoadingKatalog, setIsLoadingKatalog] = useState<boolean>(false);
-  const [checkoutProcessingMessage, setCheckoutProcessingMessage] = useState<string | null>(null);
+  const [checkoutProcessingMessage, setCheckoutProcessingMessage] = useState<
+    string | null
+  >(null);
   const isCheckoutProcessing = checkoutProcessingMessage !== null;
   const checkoutBusyRef = useRef(false);
   const handleCheckoutRef = useRef<() => Promise<void>>(async () => undefined);
@@ -199,7 +239,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   // Gabung katalog ERP + produk lokal baru (PRD-*) agar bisa dicari di grid
   useEffect(() => {
     if (!products?.length) return;
-    setLocalProducts(prev => {
+    setLocalProducts((prev) => {
       // ERP (prev, hasil loadRetailCatalog) harus menang atas cache SQLite (products)
       // untuk produk yang sama — SQLite hanya menambah produk lokal (PRD-*) yang belum
       // ada di prev. Urutan terbalik akan membuat harga fresh dari ERP ketimpa cache basi.
@@ -233,18 +273,18 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
     flushSync(() => {
       setSelectedPaymentMethod(method);
       if (!isManualEdcPaymentMethod(method)) {
-        setManualEdcRefCode('');
+        setManualEdcRefCode("");
       }
-      setPaymentMode(mode as 'Cash' | 'QRIS' | 'Card' | 'Credit' | 'Wristband');
-      if (mode === 'Wristband') {
+      setPaymentMode(mode as "Cash" | "QRIS" | "Card" | "Credit" | "Wristband");
+      if (mode === "Wristband") {
         setTaxPercentInput(0);
       }
-      if (mode === 'Card') {
-        setEdcPaymentType('DEBIT');
-      } else if (mode === 'Credit') {
-        setEdcPaymentType('CREDIT');
-      } else if (mode === 'QRIS' || (mode as string) === 'UPI') {
-        setEdcPaymentType('QRIS');
+      if (mode === "Card") {
+        setEdcPaymentType("DEBIT");
+      } else if (mode === "Credit") {
+        setEdcPaymentType("CREDIT");
+      } else if (mode === "QRIS" || (mode as string) === "UPI") {
+        setEdcPaymentType("QRIS");
       }
     });
   }, []);
@@ -255,11 +295,17 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       setErpPaymentMethods(sorted);
       setPaymentMethodsSource(source);
       setSelectedPaymentMethod((prev) => {
-        const next = pickMatchingPaymentMethod(sorted, prev, paymentModeRef.current);
+        const next = pickMatchingPaymentMethod(
+          sorted,
+          prev,
+          paymentModeRef.current,
+        );
         if (next) {
           const mode = resolveErpPaymentMethodMode(next);
           if (mode !== paymentModeRef.current) {
-            setPaymentMode(mode as 'Cash' | 'QRIS' | 'Card' | 'Credit' | 'Wristband');
+            setPaymentMode(
+              mode as "Cash" | "QRIS" | "Card" | "Credit" | "Wristband",
+            );
           }
         }
         return next ?? prev;
@@ -272,86 +318,123 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   const handleRefreshPaymentMethods = useCallback(async () => {
     setIsLoadingPaymentMethods(true);
     try {
-      const activeOutletId = OutletApiService.getActiveOutlet()?.id || sqliteDB.getActiveBranch()?.id;
-      const { methods, source } = await PosBillingApiService.fetchPaymentMethods(activeOutletId);
+      const activeOutletId =
+        OutletApiService.getActiveOutlet()?.id ||
+        sqliteDB.getActiveBranch()?.id;
+      const { methods, source } =
+        await PosBillingApiService.fetchPaymentMethods(activeOutletId);
       applyPaymentMethodsResult(methods, source);
-      if (source === 'erp') {
-        showToast('success', `${methods.length} metode pembayaran dari ERP dimuat.`);
-      } else if (source === 'local_cache') {
-        showToast('info', `ERP tidak tersedia — memakai ${methods.length} metode dari cache terakhir.`);
+      if (source === "erp") {
+        showToast(
+          "success",
+          `${methods.length} metode pembayaran dari ERP dimuat.`,
+        );
+      } else if (source === "local_cache") {
+        showToast(
+          "info",
+          `ERP tidak tersedia — memakai ${methods.length} metode dari cache terakhir.`,
+        );
       } else {
-        showToast('info', `ERP kosong — memakai ${methods.length} metode bayar bawaan lokal.`);
+        showToast(
+          "info",
+          `ERP kosong — memakai ${methods.length} metode bayar bawaan lokal.`,
+        );
       }
     } catch (err: unknown) {
-      appLogger.warn(LOG_BILLING, 'Gagal reload payment methods', err);
-      showToast('error', 'Gagal memuat metode pembayaran ERP.');
+      appLogger.warn(LOG_BILLING, "Gagal reload payment methods", err);
+      showToast("error", "Gagal memuat metode pembayaran ERP.");
     } finally {
       setIsLoadingPaymentMethods(false);
     }
   }, [applyPaymentMethodsResult]);
 
   // Load retail products, payment methods & promo aktif dari ERP
-  const loadRetailCatalog = useCallback(async (isManual = false) => {
-    setIsLoadingKatalog(true);
-    try {
-      const activeOutletId = OutletApiService.getActiveOutlet()?.id || sqliteDB.getActiveBranch()?.id;
-      const [katalogRes, methodsRes, promoRes] = await Promise.allSettled([
-        PosBillingApiService.fetchRetailProducts(activeOutletId),
-        PosBillingApiService.fetchPaymentMethods(activeOutletId),
-        PromotionApiService.listPromotions(activeOutletId),
-      ]);
+  const loadRetailCatalog = useCallback(
+    async (isManual = false) => {
+      setIsLoadingKatalog(true);
+      try {
+        const activeOutletId =
+          OutletApiService.getActiveOutlet()?.id ||
+          sqliteDB.getActiveBranch()?.id;
+        const [katalogRes, methodsRes, promoRes] = await Promise.allSettled([
+          PosBillingApiService.fetchRetailProducts(activeOutletId),
+          PosBillingApiService.fetchPaymentMethods(activeOutletId),
+          PromotionApiService.listPromotions(activeOutletId),
+        ]);
 
-      if (katalogRes.status === 'fulfilled' && katalogRes.value.flatProducts.length > 0) {
-        const flat = katalogRes.value.flatProducts;
-        // Harga/data fresh dari ERP (flat) harus menang atas cache SQLite yang bisa basi.
-        const merged = new Map<string, Product>();
-        for (const p of sqliteDB.getProducts()) merged.set(p.id, p);
-        for (const p of flat) merged.set(p.id, p);
-        const catalog = Array.from(merged.values());
-        setLocalProducts(catalog);
-        scheduleBatchFetchErpStockSums(catalog, setErpStockByProductId, 60);
-      }
+        if (
+          katalogRes.status === "fulfilled" &&
+          katalogRes.value.flatProducts.length > 0
+        ) {
+          const flat = katalogRes.value.flatProducts;
+          // Harga/data fresh dari ERP (flat) harus menang atas cache SQLite yang bisa basi.
+          const merged = new Map<string, Product>();
+          for (const p of sqliteDB.getProducts()) merged.set(p.id, p);
+          for (const p of flat) merged.set(p.id, p);
+          const catalog = Array.from(merged.values());
+          setLocalProducts(catalog);
+          scheduleBatchFetchErpStockSums(catalog, setErpStockByProductId, 60);
+        }
 
-      if (methodsRes.status === 'fulfilled' && methodsRes.value.methods.length > 0) {
-        applyPaymentMethodsResult(methodsRes.value.methods, methodsRes.value.source);
-      }
+        if (
+          methodsRes.status === "fulfilled" &&
+          methodsRes.value.methods.length > 0
+        ) {
+          applyPaymentMethodsResult(
+            methodsRes.value.methods,
+            methodsRes.value.source,
+          );
+        }
 
-      if (promoRes.status === 'fulfilled' && promoRes.value.ok) {
-        setPromotions(promoRes.value.promotions);
-      }
+        if (promoRes.status === "fulfilled" && promoRes.value.ok) {
+          setPromotions(promoRes.value.promotions);
+        }
 
-      if (isManual) {
-        const prodCount = katalogRes.status === 'fulfilled' ? katalogRes.value.flatProducts.length : 0;
-        const methodCount =
-          methodsRes.status === 'fulfilled' ? methodsRes.value.methods.length : 0;
-        const promoCount = promoRes.status === 'fulfilled' && promoRes.value.ok ? promoRes.value.promotions.length : 0;
-        showToast('success', `Katalog (${prodCount}), ${methodCount} bayar, & ${promoCount} promo tersinkron!`);
+        if (isManual) {
+          const prodCount =
+            katalogRes.status === "fulfilled"
+              ? katalogRes.value.flatProducts.length
+              : 0;
+          const methodCount =
+            methodsRes.status === "fulfilled"
+              ? methodsRes.value.methods.length
+              : 0;
+          const promoCount =
+            promoRes.status === "fulfilled" && promoRes.value.ok
+              ? promoRes.value.promotions.length
+              : 0;
+          showToast(
+            "success",
+            `Katalog (${prodCount}), ${methodCount} bayar, & ${promoCount} promo tersinkron!`,
+          );
+        }
+      } catch (err: any) {
+        appLogger.warn(LOG_BILLING, "Gagal sinkronisasi katalog ERP", err);
+        if (isManual) {
+          showToast("error", "Koneksi ERP offline, menggunakan data lokal.");
+        }
+      } finally {
+        setIsLoadingKatalog(false);
       }
-    } catch (err: any) {
-      appLogger.warn(LOG_BILLING, 'Gagal sinkronisasi katalog ERP', err);
-      if (isManual) {
-        showToast('error', 'Koneksi ERP offline, menggunakan data lokal.');
-      }
-    } finally {
-      setIsLoadingKatalog(false);
-    }
-  }, [applyPaymentMethodsResult]);
+    },
+    [applyPaymentMethodsResult],
+  );
 
   // Auto load saat mount atau saat outlet berubah
   useEffect(() => {
     loadRetailCatalog();
 
     const handleOutletChanged = () => {
-      appLogger.debug(LOG_BILLING, 'Outlet changed, re-syncing retail catalog');
+      appLogger.debug(LOG_BILLING, "Outlet changed, re-syncing retail catalog");
       loadRetailCatalog();
     };
 
-    window.addEventListener('outlet_changed', handleOutletChanged);
-    window.addEventListener('user_session_changed', handleOutletChanged);
+    window.addEventListener("outlet_changed", handleOutletChanged);
+    window.addEventListener("user_session_changed", handleOutletChanged);
 
     return () => {
-      window.removeEventListener('outlet_changed', handleOutletChanged);
-      window.removeEventListener('user_session_changed', handleOutletChanged);
+      window.removeEventListener("outlet_changed", handleOutletChanged);
+      window.removeEventListener("user_session_changed", handleOutletChanged);
     };
   }, [loadRetailCatalog]);
 
@@ -361,21 +444,30 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       if (catalog.length === 0) return;
       scheduleBatchFetchErpStockSums(catalog, setErpStockByProductId, 60);
     };
-    window.addEventListener('erp_stock_refresh', refreshStockBadges);
-    return () => window.removeEventListener('erp_stock_refresh', refreshStockBadges);
+    window.addEventListener("erp_stock_refresh", refreshStockBadges);
+    return () =>
+      window.removeEventListener("erp_stock_refresh", refreshStockBadges);
   }, []);
 
   // Toast & Scanner Status Notification state
-  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [toastMessage, setToastMessage] = useState<{
+    type: "success" | "error" | "info";
+    text: string;
+  } | null>(null);
 
   const barcodeInputRef = useRef<HTMLInputElement | null>(null);
-  const lastScannedTimeRef = useRef<{ code: string; time: number }>({ code: '', time: 0 });
+  const lastScannedTimeRef = useRef<{ code: string; time: number }>({
+    code: "",
+    time: 0,
+  });
 
-  const currency = settings.currencySymbol || 'Rp';
+  const currency = settings.currencySymbol || "Rp";
 
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [displayLimit, setDisplayLimit] = useState(60);
-  const [erpStockByProductId, setErpStockByProductId] = useState<Record<string, number>>({});
+  const [erpStockByProductId, setErpStockByProductId] = useState<
+    Record<string, number>
+  >({});
 
   // Reset display limit on query or category change
   useEffect(() => {
@@ -384,7 +476,10 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
 
   // Categories list dari produk katalog
   const categories = useMemo(
-    () => ['All', ...Array.from(new Set(billingCatalog.map(p => p.category)))],
+    () => [
+      "All",
+      ...Array.from(new Set(billingCatalog.map((p) => p.category))),
+    ],
     [billingCatalog],
   );
 
@@ -393,9 +488,9 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
     const rawQuery = deferredSearchQuery.trim().toLowerCase();
     const queryTokens = rawQuery ? rawQuery.split(/\s+/).filter(Boolean) : [];
 
-    return billingCatalog.filter(p => {
+    return billingCatalog.filter((p) => {
       // 1. Category Filter
-      if (selectedCategory !== 'All' && p.category !== selectedCategory) {
+      if (selectedCategory !== "All" && p.category !== selectedCategory) {
         return false;
       }
 
@@ -403,13 +498,13 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       if (queryTokens.length === 0) return true;
 
       const searchableTerms: string[] = [
-        p.name || '',
-        p.barcode || '',
-        p.id || '',
-        p.category || '',
-        p.supplierName || '',
-        p.shelfLocation || '',
-        p.unit || '',
+        p.name || "",
+        p.barcode || "",
+        p.id || "",
+        p.category || "",
+        p.supplierName || "",
+        p.shelfLocation || "",
+        p.unit || "",
       ];
 
       if (p.variants && p.variants.length > 0) {
@@ -419,8 +514,8 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
         }
       }
 
-      const combinedText = searchableTerms.join(' ').toLowerCase();
-      return queryTokens.every(token => combinedText.includes(token));
+      const combinedText = searchableTerms.join(" ").toLowerCase();
+      return queryTokens.every((token) => combinedText.includes(token));
     });
   }, [billingCatalog, deferredSearchQuery, selectedCategory]);
 
@@ -447,48 +542,60 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
     const onBillingCheckoutEvent = () => {
       void handleCheckoutRef.current();
     };
-    window.addEventListener('pos-billing-checkout', onBillingCheckoutEvent);
-    return () => window.removeEventListener('pos-billing-checkout', onBillingCheckoutEvent);
+    window.addEventListener("pos-billing-checkout", onBillingCheckoutEvent);
+    return () =>
+      window.removeEventListener(
+        "pos-billing-checkout",
+        onBillingCheckoutEvent,
+      );
   }, []);
 
   // Global Keyboard Shortcuts (F3: Focus Barcode, F4: Camera Scanner, Ctrl+L: Clear Cart)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F3') {
+      if (e.key === "F3") {
         e.preventDefault();
         barcodeInputRef.current?.focus();
         barcodeInputRef.current?.select();
         return;
       }
 
-      if (e.key === 'F4') {
+      if (e.key === "F4") {
         e.preventDefault();
         onOpenCameraScanner();
         return;
       }
 
-      if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+      if (e.ctrlKey && e.key.toLowerCase() === "l") {
         e.preventDefault();
-        if (cart.length > 0 && confirm('Clear all items from current cart?')) {
+        if (cart.length > 0 && confirm("Clear all items from current cart?")) {
           setCart([]);
-          showToast('success', 'Cart cleared');
+          showToast("success", "Cart cleared");
         }
         return;
       }
 
       // Auto focus barcode input if typing numbers or scanning barcode
       if (
-        document.activeElement?.tagName !== 'INPUT' &&
-        document.activeElement?.tagName !== 'SELECT' &&
-        document.activeElement?.tagName !== 'TEXTAREA'
+        document.activeElement?.tagName !== "INPUT" &&
+        document.activeElement?.tagName !== "SELECT" &&
+        document.activeElement?.tagName !== "TEXTAREA"
       ) {
         barcodeInputRef.current?.focus();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [cart, customerName, customerPhone, paymentMode, receivedAmountInput, discountInput, taxPercentInput]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    cart,
+    customerName,
+    customerPhone,
+    paymentMode,
+    receivedAmountInput,
+    discountInput,
+    taxPercentInput,
+  ]);
 
   // Handle external camera scanned barcode
   useEffect(() => {
@@ -507,7 +614,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   }, [cart, settings.defaultTaxPercent]);
 
   // Display Brief Toast Banner
-  const showToast = (type: 'success' | 'error' | 'info', text: string) => {
+  const showToast = (type: "success" | "error" | "info", text: string) => {
     setToastMessage({ type, text });
     setTimeout(() => {
       setToastMessage(null);
@@ -518,7 +625,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   const handleBarcodeScanned = (barcode: string) => {
     const trimmedInput = barcode.trim();
     if (!trimmedInput) return;
-    const cleaned = trimmedInput.replace(/\s+/g, '');
+    const cleaned = trimmedInput.replace(/\s+/g, "");
 
     const now = Date.now();
     // Ignore duplicate scans within 1000ms
@@ -526,7 +633,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       lastScannedTimeRef.current.code === cleaned &&
       now - lastScannedTimeRef.current.time < 1000
     ) {
-      setSearchQuery('');
+      setSearchQuery("");
       focusBarcodeInput();
       return;
     }
@@ -534,20 +641,27 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
     lastScannedTimeRef.current = { code: cleaned, time: now };
 
     const lowerCleaned = cleaned.toLowerCase();
-    const matchedProduct = billingCatalog.find(p =>
-      (p.barcode && p.barcode.toLowerCase() === lowerCleaned) ||
-      (p.id && p.id.toLowerCase() === lowerCleaned) ||
-      (p.variants?.some(v => v.barcode && v.barcode.toLowerCase() === lowerCleaned))
-    ) || (filteredProducts.length === 1 ? filteredProducts[0] : null);
+    const matchedProduct =
+      billingCatalog.find(
+        (p) =>
+          (p.barcode && p.barcode.toLowerCase() === lowerCleaned) ||
+          (p.id && p.id.toLowerCase() === lowerCleaned) ||
+          p.variants?.some(
+            (v) => v.barcode && v.barcode.toLowerCase() === lowerCleaned,
+          ),
+      ) || (filteredProducts.length === 1 ? filteredProducts[0] : null);
 
     if (matchedProduct) {
       addToCart(matchedProduct);
-      setSearchQuery('');
+      setSearchQuery("");
       playPosSuccessBeep();
-      showToast('success', `Added: ${matchedProduct.name} (${currency}${resolveProductDisplayFinalPrice(matchedProduct).toLocaleString('id-ID')})`);
+      showToast(
+        "success",
+        `Added: ${matchedProduct.name} (${currency}${resolveProductDisplayFinalPrice(matchedProduct).toLocaleString("id-ID")})`,
+      );
     } else {
       playPosErrorBeep();
-      showToast('error', `Product Not Found for: "${trimmedInput}"`);
+      showToast("error", `Product Not Found for: "${trimmedInput}"`);
     }
 
     focusBarcodeInput();
@@ -557,17 +671,19 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   const addToCart = (product: Product) => {
     if (product.quantity <= 0) {
       playPosErrorBeep();
-      showToast('error', `"${product.name}" is OUT OF STOCK!`);
+      showToast("error", `"${product.name}" is OUT OF STOCK!`);
       return;
     }
 
-    setCart(prevCart => {
-      const existingIndex = prevCart.findIndex(item => item.product.id === product.id);
+    setCart((prevCart) => {
+      const existingIndex = prevCart.findIndex(
+        (item) => item.product.id === product.id,
+      );
       if (existingIndex !== -1) {
         const existingItem = prevCart[existingIndex];
         if (existingItem.quantity + 1 > product.quantity) {
           playPosErrorBeep();
-          showToast('error', `Stock limit reached for ${product.name}!`);
+          showToast("error", `Stock limit reached for ${product.name}!`);
           return prevCart;
         }
 
@@ -587,7 +703,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
             quantity: 1,
             unitSellingPrice: resolveCartLineDppFromProduct(product),
             totalPrice: resolveCartLineDppFromProduct(product),
-          }
+          },
         ];
       }
     });
@@ -597,38 +713,44 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
 
   // Modify Item Quantity in Cart
   const updateCartQuantity = (productId: string, delta: number) => {
-    setCart(prevCart => {
-      return prevCart.map(item => {
-        if (item.product.id === productId) {
-          const newQty = item.quantity + delta;
-          if (newQty <= 0) return null;
+    setCart((prevCart) => {
+      return prevCart
+        .map((item) => {
+          if (item.product.id === productId) {
+            const newQty = item.quantity + delta;
+            if (newQty <= 0) return null;
 
-          if (newQty > item.product.quantity) {
-            alert(`Stock limit reached! Max available: ${item.product.quantity}`);
-            return item;
+            if (newQty > item.product.quantity) {
+              alert(
+                `Stock limit reached! Max available: ${item.product.quantity}`,
+              );
+              return item;
+            }
+
+            return {
+              ...item,
+              quantity: newQty,
+              totalPrice: newQty * item.unitSellingPrice,
+            };
           }
-
-          return {
-            ...item,
-            quantity: newQty,
-            totalPrice: newQty * item.unitSellingPrice,
-          };
-        }
-        return item;
-      }).filter(Boolean) as CartItem[];
+          return item;
+        })
+        .filter(Boolean) as CartItem[];
     });
   };
 
   const removeCartItem = (productId: string) => {
-    setCart(prevCart => prevCart.filter(item => item.product.id !== productId));
+    setCart((prevCart) =>
+      prevCart.filter((item) => item.product.id !== productId),
+    );
   };
 
   const clearCart = () => {
-    if (cart.length > 0 && confirm('Clear all items from current cart?')) {
+    if (cart.length > 0 && confirm("Clear all items from current cart?")) {
       setCart([]);
       setSelectedPromo(null);
       setDiscountInput(0);
-      setDraftInvoiceNumber('');
+      setDraftInvoiceNumber("");
       setExistingErpTrxCode(undefined);
     }
   };
@@ -643,7 +765,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
     paymentMethodId?: string;
     merchantUpiId?: string;
     paymentNote?: string;
-    paymentStatus?: 'Paid' | 'Pending';
+    paymentStatus?: "Paid" | "Pending";
     edcApprovalCode?: string;
     edcRrn?: string;
     edcCardNo?: string;
@@ -653,11 +775,13 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
     edcBatchNumber?: string;
     edcBank?: string;
     erpTrxCode?: string;
-    erpSyncStatus?: 'pending' | 'syncing' | 'synced' | 'failed';
+    erpSyncStatus?: "pending" | "syncing" | "synced" | "failed";
     erpSyncError?: string;
   };
 
-  const withErpTrxExtra = (extra?: RecordSaleExtra): RecordSaleExtra | undefined => {
+  const withErpTrxExtra = (
+    extra?: RecordSaleExtra,
+  ): RecordSaleExtra | undefined => {
     const trx = erpTrxForLocalSale();
     if (!trx) {
       return extra;
@@ -666,7 +790,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   };
   const cartHasSyncedTax = cart.some(
     (item) =>
-      typeof item.product.taxPercent === 'number' &&
+      typeof item.product.taxPercent === "number" &&
       Number.isFinite(item.product.taxPercent) &&
       item.product.taxPercent >= 0,
   );
@@ -676,7 +800,10 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   );
   const effectiveTaxPercent = cartHasSyncedTax
     ? productSyncedTax
-    : resolveEffectiveRetailTaxPercent(taxPercentInput, settings.defaultTaxPercent);
+    : resolveEffectiveRetailTaxPercent(
+        taxPercentInput,
+        settings.defaultTaxPercent,
+      );
   const cartFinalGross = sumCartFinalInclTax(cart);
   const targetFinalTotal = Math.max(0, cartFinalGross - discountInput);
   const { taxAmount, grandTotal, roundingAmount } = computeInclusiveTaxTotals(
@@ -692,7 +819,10 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   // Auto kalkulasi diskon promo jika selectedPromo aktif dan subtotal berubah
   useEffect(() => {
     if (selectedPromo) {
-      const disc = PromotionApiService.calculateDiscount(selectedPromo, subtotal);
+      const disc = PromotionApiService.calculateDiscount(
+        selectedPromo,
+        subtotal,
+      );
       setDiscountInput(disc);
     }
   }, [selectedPromo, subtotal]);
@@ -700,82 +830,96 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   const handleApplyPromo = (promo: Promotion) => {
     const val = PromotionApiService.validatePromo(promo, subtotal);
     if (!val.valid) {
-      showToast('error', val.reason || 'Syarat promo belum terpenuhi.');
+      showToast("error", val.reason || "Syarat promo belum terpenuhi.");
       return;
     }
     setSelectedPromo(promo);
     const disc = PromotionApiService.calculateDiscount(promo, subtotal);
     setDiscountInput(disc);
     setIsPromoModalOpen(false);
-    showToast('success', `Promo "${promo.name}" (-${promo.type === 'percentage' ? `${promo.value}%` : `Rp${promo.value.toLocaleString()}`}) berhasil diterapkan!`);
+    showToast(
+      "success",
+      `Promo "${promo.name}" (-${promo.type === "percentage" ? `${promo.value}%` : `Rp${promo.value.toLocaleString()}`}) berhasil diterapkan!`,
+    );
   };
 
   const handleApplyPromoCode = () => {
     const cleanCode = promoCodeInput.trim().toUpperCase();
     if (!cleanCode) return;
-    const match = promotions.find(p => (p.code || '').toUpperCase() === cleanCode);
+    const match = promotions.find(
+      (p) => (p.code || "").toUpperCase() === cleanCode,
+    );
     if (match) {
       setPromoCodeError(null);
       handleApplyPromo(match);
-      setPromoCodeInput('');
+      setPromoCodeInput("");
     } else {
-      setPromoCodeError(`Kode promo "${cleanCode}" tidak valid atau belum aktif di master EAGLE.`);
+      setPromoCodeError(
+        `Kode promo "${cleanCode}" tidak valid atau belum aktif di master promo.`,
+      );
     }
   };
 
   const handleRemovePromo = () => {
     setSelectedPromo(null);
     setDiscountInput(0);
-    showToast('info', 'Promo dibatalkan.');
+    showToast("info", "Promo dibatalkan.");
   };
 
   const handleRefreshPromotions = async () => {
     setIsLoadingPromos(true);
     try {
-      const activeOutletId = OutletApiService.getActiveOutlet()?.id || sqliteDB.getActiveBranch()?.id;
+      const activeOutletId =
+        OutletApiService.getActiveOutlet()?.id ||
+        sqliteDB.getActiveBranch()?.id;
       const res = await PromotionApiService.listPromotions(activeOutletId);
       if (res.ok) {
         setPromotions(res.promotions);
-        showToast('success', `${res.promotions.length} promo ERP termutakhir.`);
+        showToast("success", `${res.promotions.length} promo ERP termutakhir.`);
       } else {
-        showToast('error', res.message || 'Gagal memuat promo dari ERP.');
+        showToast("error", res.message || "Gagal memuat promo dari ERP.");
       }
     } catch (e: any) {
-      showToast('error', e?.message || 'Gagal memuat promo.');
+      showToast("error", e?.message || "Gagal memuat promo.");
     } finally {
       setIsLoadingPromos(false);
     }
   };
 
   // Check active EDC configuration
-  const activeEdcConfigs = sqliteDB.getEdcConfigurations().filter(c => c.isActive !== false);
-  const defaultEdc = activeEdcConfigs.find(c => c.isDefault) || activeEdcConfigs[0] || null;
+  const activeEdcConfigs = sqliteDB
+    .getEdcConfigurations()
+    .filter((c) => c.isActive !== false);
+  const defaultEdc =
+    activeEdcConfigs.find((c) => c.isDefault) || activeEdcConfigs[0] || null;
 
   const isLocalDraftTrx = (trx?: string | null): boolean => {
-    const t = trx?.trim() || '';
-    return !t || t.startsWith('INV-') || /^EM-\d+/.test(t);
+    const t = trx?.trim() || "";
+    return !t || t.startsWith("INV-") || /^EM-\d+/.test(t);
   };
 
   const resetCartAfterSale = useCallback(() => {
     setCart([]);
     setSelectedPromo(null);
-    setCustomerName('');
-    setCustomerPhone('');
-    setReceivedAmountInput('');
+    setCustomerName("");
+    setCustomerPhone("");
+    setReceivedAmountInput("");
     setDiscountInput(0);
-    setPaymentMode('QRIS');
-    setEdcPaymentType('QRIS');
-    setSelectedPaymentMethod(() => pickMatchingPaymentMethod(erpPaymentMethods, null, 'QRIS'));
-    setSearchQuery('');
-    setManualEdcRefCode('');
-    setDraftInvoiceNumber('');
+    setPaymentMode("QRIS");
+    setEdcPaymentType("QRIS");
+    setSelectedPaymentMethod(() =>
+      pickMatchingPaymentMethod(erpPaymentMethods, null, "QRIS"),
+    );
+    setSearchQuery("");
+    setManualEdcRefCode("");
+    setDraftInvoiceNumber("");
     setExistingErpTrxCode(undefined);
   }, [erpPaymentMethods]);
 
   /** Simpan lokal dulu (wajib), sinkron ERP di belakang via outbox. */
   const commitPaidSaleLocalFirst = useCallback(
     (params: {
-      paymentMode: 'Cash' | 'QRIS' | 'Card' | 'Credit' | 'Wristband' | 'UPI';
+      paymentMode: "Cash" | "QRIS" | "Card" | "Credit" | "Wristband" | "UPI";
       receivedAmount: number;
       notes?: string;
       extra?: RecordSaleExtra;
@@ -802,22 +946,31 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
           params.notes,
           withErpTrxExtra({
             ...params.extra,
-            paymentMethodId: params.paymentMethodId || params.extra?.paymentMethodId,
-            paymentStatus: 'Paid',
-            erpSyncStatus: params.extra?.erpSyncStatus ?? 'pending',
+            paymentMethodId:
+              params.paymentMethodId || params.extra?.paymentMethodId,
+            paymentStatus: "Paid",
+            erpSyncStatus: params.extra?.erpSyncStatus ?? "pending",
           }),
         );
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
-        appLogger.error(LOG_BILLING, 'Local persistence failed during checkout:', err);
+        appLogger.error(
+          LOG_BILLING,
+          "Local persistence failed during checkout:",
+          err,
+        );
 
         // Audit alert if external payment was already charged on terminal
         if (params.extra?.edcApprovalCode || params.wristbandNfcCode) {
-          const authRef = params.extra?.edcApprovalCode || params.extra?.edcRrn || params.wristbandNfcCode || 'N/A';
+          const authRef =
+            params.extra?.edcApprovalCode ||
+            params.extra?.edcRrn ||
+            params.wristbandNfcCode ||
+            "N/A";
           alert(
             `PERINGATAN KRITIS: Pembayaran eksternal berhasil diproses (Ref: ${authRef}), ` +
-            `tetapi transaksi GAGAL disimpan ke memori/database POS (${errorMsg}).\n\n` +
-            `JANGAN mengulang gesek kartu nasabah! Catat Ref: ${authRef} dan hubungi supervisor untuk rekonsiliasi manual.`
+              `tetapi transaksi GAGAL disimpan ke memori/database POS (${errorMsg}).\n\n` +
+              `JANGAN mengulang gesek kartu nasabah! Catat Ref: ${authRef} dan hubungi supervisor untuk rekonsiliasi manual.`,
           );
         } else {
           alert(`Gagal memproses checkout: ${errorMsg}`);
@@ -825,7 +978,9 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
         throw err;
       }
 
-      const outletId = OutletApiService.getActiveOutlet()?.id || sqliteDB.getActiveBranch()?.id;
+      const outletId =
+        OutletApiService.getActiveOutlet()?.id ||
+        sqliteDB.getActiveBranch()?.id;
       const localTrxLabel = draftInvoiceNumber?.trim() || sale.invoiceNumber;
 
       try {
@@ -833,10 +988,13 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
           localSaleId: sale.id,
           enqueuedAt: new Date().toISOString(),
           outletId,
-          customerName: params.customerNameOverride || customerName || DEFAULT_CUSTOMER_NAME,
+          customerName:
+            params.customerNameOverride ||
+            customerName ||
+            DEFAULT_CUSTOMER_NAME,
           customerPhone,
-          items: cart.map(item => ({
-            product_id: resolveCheckoutProductIdResolved(item.product, p =>
+          items: cart.map((item) => ({
+            product_id: resolveCheckoutProductIdResolved(item.product, (p) =>
               sqliteDB.resolveProductForCheckout(p),
             ),
             quantity: item.quantity,
@@ -844,17 +1002,22 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
           paymentMode: params.paymentMode,
           paymentMethodId: params.paymentMethodId,
           amountPaid:
-            params.paymentMode === 'Cash'
+            params.paymentMode === "Cash"
               ? Math.max(grandTotal, sale.receivedAmount || 0)
               : grandTotal,
           discountAmount: discountInput,
           taxPercent: effectiveTaxPercent,
           notes:
             params.notes ||
-            (localTrxLabel ? `Ref lokal: ${localTrxLabel}` : 'en-retail-pos local-first'),
+            (localTrxLabel
+              ? `Ref lokal: ${localTrxLabel}`
+              : "en-retail-pos local-first"),
           promotionId: selectedPromo?.id || null,
           promoCode: selectedPromo?.code || null,
-          existingErpTrxCode: params.existingErpTrxCode?.trim() || existingErpTrxCode || undefined,
+          existingErpTrxCode:
+            params.existingErpTrxCode?.trim() ||
+            existingErpTrxCode ||
+            undefined,
           edcApprovalCode: params.extra?.edcApprovalCode,
           edcRrn: params.extra?.edcRrn,
           edcMaskedCard: params.extra?.edcCardNo,
@@ -866,12 +1029,19 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
           wristbandCustomerId: params.wristbandCustomerId,
         });
       } catch (syncScheduleErr) {
-        appLogger.warn(LOG_BILLING, 'Failed to enqueue to ERP outbox:', syncScheduleErr);
+        appLogger.warn(
+          LOG_BILLING,
+          "Failed to enqueue to ERP outbox:",
+          syncScheduleErr,
+        );
       }
 
-      window.dispatchEvent(new Event('sales_updated'));
+      window.dispatchEvent(new Event("sales_updated"));
       resetCartAfterSale();
-      showToast('success', 'Transaksi tersimpan di perangkat. Sinkron ERP berjalan di belakang.');
+      showToast(
+        "success",
+        "Transaksi tersimpan di perangkat. Sinkron ERP berjalan di belakang.",
+      );
       return sale;
     },
     [
@@ -895,87 +1065,103 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       return;
     }
     if (cart.length === 0) {
-      alert('Cart is empty! Scan or select products to start billing.');
+      alert("Cart is empty! Scan or select products to start billing.");
       return;
     }
 
-    beginCheckoutUi('Memproses checkout…');
+    beginCheckoutUi("Memproses checkout…");
 
     try {
-    type CheckoutPaymentMode = 'Cash' | 'QRIS' | 'Card' | 'Credit' | 'Wristband';
-    const checkoutPaymentMode: CheckoutPaymentMode = (
-      selectedPaymentMethod
-        ? resolveErpPaymentMethodMode(selectedPaymentMethod)
-        : paymentMode
-    ) as CheckoutPaymentMode;
+      type CheckoutPaymentMode =
+        | "Cash"
+        | "QRIS"
+        | "Card"
+        | "Credit"
+        | "Wristband";
+      const checkoutPaymentMode: CheckoutPaymentMode = (
+        selectedPaymentMethod
+          ? resolveErpPaymentMethodMode(selectedPaymentMethod)
+          : paymentMode
+      ) as CheckoutPaymentMode;
 
-    if (checkoutPaymentMode !== paymentMode) {
-      flushSync(() => {
-        setPaymentMode(checkoutPaymentMode);
-      });
-    }
+      if (checkoutPaymentMode !== paymentMode) {
+        flushSync(() => {
+          setPaymentMode(checkoutPaymentMode);
+        });
+      }
 
-    if (checkoutPaymentMode === 'Cash' && receivedNum > 0 && receivedNum < grandTotal) {
-      alert(`Received cash (${currency}${receivedNum}) is less than total amount (${currency}${grandTotal}).`);
-      return;
-    }
+      if (
+        checkoutPaymentMode === "Cash" &&
+        receivedNum > 0 &&
+        receivedNum < grandTotal
+      ) {
+        alert(
+          `Received cash (${currency}${receivedNum}) is less than total amount (${currency}${grandTotal}).`,
+        );
+        return;
+      }
 
-    // Validasi apakah ada produk demo/lokal (non-UUID) di dalam keranjang
-    const resolveForCheckout = (p: Product) => sqliteDB.resolveProductForCheckout(p);
-    const nonUuidItems = cart.filter(
-      item => !isProductCheckoutReadyResolved(item.product, resolveForCheckout),
-    );
-    if (nonUuidItems.length > 0) {
-      const names = nonUuidItems.map(it => it.product.name).join(', ');
-      alert(
-        `Produk "${names}" belum punya ID ERP (UUID).\n\n` +
-          `Data lokal tetap dipakai, tapi transaksi resmi butuh master dari ERP.\n` +
-          `Buka Product Management → "Sync Katalog ERP" (online), lalu scan ulang.\n` +
-          `Atau hapus baris demo (ID PRD-…) dan pakai produk yang ID-nya UUID.`,
+      // Validasi apakah ada produk demo/lokal (non-UUID) di dalam keranjang
+      const resolveForCheckout = (p: Product) =>
+        sqliteDB.resolveProductForCheckout(p);
+      const nonUuidItems = cart.filter(
+        (item) =>
+          !isProductCheckoutReadyResolved(item.product, resolveForCheckout),
       );
-      return;
-    }
+      if (nonUuidItems.length > 0) {
+        const names = nonUuidItems.map((it) => it.product.name).join(", ");
+        alert(
+          `Produk "${names}" belum punya ID ERP (UUID).\n\n` +
+            `Data lokal tetap dipakai, tapi transaksi resmi butuh master dari ERP.\n` +
+            `Buka Product Management → "Sync Katalog ERP" (online), lalu scan ulang.\n` +
+            `Atau hapus baris demo (ID PRD-…) dan pakai produk yang ID-nya UUID.`,
+        );
+        return;
+      }
 
-    // Validasi Shift Kasir Wajib Sebelum Transaksi Resmi (selaras SOP eal-pos)
-    const localShift = sqliteDB.getCurrentCashShift();
-    const erpShiftStr = localStorage.getItem('eal_active_shift');
-    if (!localShift && !erpShiftStr) {
-      alert(
-        'Shift Kasir Belum Dibuka!\n\nSesuai standar operasional POS ERP, kasir wajib memiliki shift aktif sebelum memproses transaksi penjualan resmi.\n\nSilakan buka shift kasir di menu "Cash Register".'
-      );
-      return;
-    }
+      // Validasi Shift Kasir Wajib Sebelum Transaksi Resmi (selaras SOP eal-pos)
+      const localShift = sqliteDB.getCurrentCashShift();
+      const erpShiftStr = localStorage.getItem("eal_active_shift");
+      if (!localShift && !erpShiftStr) {
+        alert(
+          'Shift Kasir Belum Dibuka!\n\nSesuai standar operasional POS ERP, kasir wajib memiliki shift aktif sebelum memproses transaksi penjualan resmi.\n\nSilakan buka shift kasir di menu "Cash Register".',
+        );
+        return;
+      }
 
-    if (!getStoredErpBearerToken()) {
-      showToast(
-        'info',
-        'Sesi ERP belum aktif — transaksi tetap disimpan lokal; sinkron ERP ditunda.',
-      );
-    }
-
-    if (!draftInvoiceNumber?.trim()) {
-      setDraftInvoiceNumber(sqliteDB.getNextInvoiceNumber());
-    }
-
-    if (navigator.onLine && getStoredErpBearerToken()) {
-      beginCheckoutUi('Memverifikasi shift kasir di ERP…');
-      const outletForShift =
-        OutletApiService.getActiveOutlet()?.id || sqliteDB.getActiveBranch()?.id;
-      const erpShiftLive = await ShiftApiService.fetchActiveCashierShift(outletForShift);
-      if (!erpShiftLive) {
+      if (!getStoredErpBearerToken()) {
         showToast(
-          'info',
-          'Shift ERP tidak aktif — transaksi tetap disimpan lokal; sinkron ERP mungkin gagal sampai shift dibuka.',
+          "info",
+          "Sesi ERP belum aktif — transaksi tetap disimpan lokal; sinkron ERP ditunda.",
         );
       }
-    } else if (!navigator.onLine && (localShift || erpShiftStr)) {
-      showToast(
-        'info',
-        'Offline — memakai shift lokal. Sinkron shift ke ERP saat jaringan kembali.',
-      );
-    }
 
-      const localDraftTrx = draftInvoiceNumber?.trim() || sqliteDB.getNextInvoiceNumber();
+      if (!draftInvoiceNumber?.trim()) {
+        setDraftInvoiceNumber(sqliteDB.getNextInvoiceNumber());
+      }
+
+      if (navigator.onLine && getStoredErpBearerToken()) {
+        beginCheckoutUi("Memverifikasi shift kasir di ERP…");
+        const outletForShift =
+          OutletApiService.getActiveOutlet()?.id ||
+          sqliteDB.getActiveBranch()?.id;
+        const erpShiftLive =
+          await ShiftApiService.fetchActiveCashierShift(outletForShift);
+        if (!erpShiftLive) {
+          showToast(
+            "info",
+            "Shift ERP tidak aktif — transaksi tetap disimpan lokal; sinkron ERP mungkin gagal sampai shift dibuka.",
+          );
+        }
+      } else if (!navigator.onLine && (localShift || erpShiftStr)) {
+        showToast(
+          "info",
+          "Offline — memakai shift lokal. Sinkron shift ke ERP saat jaringan kembali.",
+        );
+      }
+
+      const localDraftTrx =
+        draftInvoiceNumber?.trim() || sqliteDB.getNextInvoiceNumber();
       if (!draftInvoiceNumber?.trim()) {
         setDraftInvoiceNumber(localDraftTrx);
       }
@@ -983,33 +1169,41 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       if (isManualEdcPaymentMethod(selectedPaymentMethod)) {
         const refCode = manualEdcRefCode.trim();
         if (!refCode) {
-          alert('Ref code / approval code struk EDC wajib diisi untuk metode Manual EDC.');
+          alert(
+            "Ref code / approval code struk EDC wajib diisi untuk metode Manual EDC.",
+          );
           return;
         }
         if (grandTotal <= 0) {
-          alert('Total transaksi harus lebih dari nol sebelum checkout.');
+          alert("Total transaksi harus lebih dari nol sebelum checkout.");
           return;
         }
 
         const method = selectedPaymentMethod;
         let paymentMethodId: string | undefined;
-        const methodId = (method?.id || '').trim();
+        const methodId = (method?.id || "").trim();
         if (isUuid(methodId)) {
           paymentMethodId = methodId;
         } else {
           try {
-            paymentMethodId = resolveErpPaymentMethodId(erpPaymentMethods, 'Card', method);
+            paymentMethodId = resolveErpPaymentMethodId(
+              erpPaymentMethods,
+              "Card",
+              method,
+            );
           } catch (methodErr: unknown) {
             const msg =
-              methodErr instanceof Error ? methodErr.message : 'Metode Manual EDC tidak tersedia.';
-            showToast('info', `${msg} — transaksi tetap disimpan lokal.`);
+              methodErr instanceof Error
+                ? methodErr.message
+                : "Metode Manual EDC tidak tersedia.";
+            showToast("info", `${msg} — transaksi tetap disimpan lokal.`);
           }
         }
 
-        const bank = method?.name || 'Manual EDC';
+        const bank = method?.name || "Manual EDC";
         const note = `Manual EDC (${bank}) Ref: ${refCode}`;
         commitPaidSaleLocalFirst({
-          paymentMode: 'Card',
+          paymentMode: "Card",
           receivedAmount: grandTotal,
           notes: note,
           paymentMethodId,
@@ -1020,42 +1214,59 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
             edcBank: bank,
           }),
         });
-        setManualEdcRefCode('');
+        setManualEdcRefCode("");
         return;
       }
 
-      if (checkoutPaymentMode === 'QRIS' || checkoutPaymentMode === 'Card' || checkoutPaymentMode === 'Credit') {
+      if (
+        checkoutPaymentMode === "QRIS" ||
+        checkoutPaymentMode === "Card" ||
+        checkoutPaymentMode === "Credit"
+      ) {
         let checkoutPaymentSource: PaymentMethodsSource = paymentMethodsSource;
-        if (checkoutPaymentSource !== 'erp' && navigator.onLine && getStoredErpBearerToken()) {
-          beginCheckoutUi('Memuat metode pembayaran resmi dari ERP…');
+        if (
+          checkoutPaymentSource !== "erp" &&
+          navigator.onLine &&
+          getStoredErpBearerToken()
+        ) {
+          beginCheckoutUi("Memuat metode pembayaran resmi dari ERP…");
           try {
-            const activeOutletId = OutletApiService.getActiveOutlet()?.id || sqliteDB.getActiveBranch()?.id;
-            const refreshed = await PosBillingApiService.fetchPaymentMethods(activeOutletId);
+            const activeOutletId =
+              OutletApiService.getActiveOutlet()?.id ||
+              sqliteDB.getActiveBranch()?.id;
+            const refreshed =
+              await PosBillingApiService.fetchPaymentMethods(activeOutletId);
             if (refreshed.methods.length > 0) {
               applyPaymentMethodsResult(refreshed.methods, refreshed.source);
               checkoutPaymentSource = refreshed.source;
             }
           } catch (refreshErr: unknown) {
-            appLogger.warn(LOG_BILLING, 'Gagal memuat metode pembayaran ERP sebelum EDC', refreshErr);
+            appLogger.warn(
+              LOG_BILLING,
+              "Gagal memuat metode pembayaran ERP sebelum EDC",
+              refreshErr,
+            );
           }
         }
-        if (checkoutPaymentSource !== 'erp') {
+        if (checkoutPaymentSource !== "erp") {
           showToast(
-            'info',
-            'Mode lokal — EDC/QRIS tetap bisa diproses di mesin. Sinkron ERP memakai cache/bawaan; refresh metode bayar saat online + login ERP agar ID resmi.',
+            "info",
+            "Mode lokal — EDC/QRIS tetap bisa diproses di mesin. Sinkron ERP memakai cache/bawaan; refresh metode bayar saat online + login ERP agar ID resmi.",
           );
         }
         endCheckoutUi();
-        if (checkoutPaymentMode === 'QRIS') {
-          setEdcPaymentType('QRIS');
+        if (checkoutPaymentMode === "QRIS") {
+          setEdcPaymentType("QRIS");
         } else {
-          setEdcPaymentType(checkoutPaymentMode === 'Credit' ? 'CREDIT' : 'DEBIT');
+          setEdcPaymentType(
+            checkoutPaymentMode === "Credit" ? "CREDIT" : "DEBIT",
+          );
         }
         setIsEdcModalOpen(true);
         return;
       }
 
-      if (checkoutPaymentMode === 'Wristband') {
+      if (checkoutPaymentMode === "Wristband") {
         endCheckoutUi();
         setIsWristbandModalOpen(true);
         return;
@@ -1065,18 +1276,22 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       try {
         paymentMethodId = resolveErpPaymentMethodId(
           erpPaymentMethods,
-          'Cash',
-          selectedPaymentMethod && resolvePaymentMode(selectedPaymentMethod) === 'Cash'
+          "Cash",
+          selectedPaymentMethod &&
+            resolvePaymentMode(selectedPaymentMethod) === "Cash"
             ? selectedPaymentMethod
             : null,
         );
       } catch (methodErr: unknown) {
-        const msg = methodErr instanceof Error ? methodErr.message : 'Metode Cash tidak tersedia.';
-        showToast('info', `${msg} — transaksi tetap disimpan lokal.`);
+        const msg =
+          methodErr instanceof Error
+            ? methodErr.message
+            : "Metode Cash tidak tersedia.";
+        showToast("info", `${msg} — transaksi tetap disimpan lokal.`);
       }
 
       commitPaidSaleLocalFirst({
-        paymentMode: 'Cash',
+        paymentMode: "Cash",
         receivedAmount: receivedNum > 0 ? receivedNum : grandTotal,
         notes: `Ref lokal: ${localDraftTrx}`,
         paymentMethodId,
@@ -1089,30 +1304,34 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   handleCheckoutRef.current = handleCheckout;
 
   const finalizeUpiSale = async () => {
-    beginCheckoutUi('Menyimpan transaksi…');
+    beginCheckoutUi("Menyimpan transaksi…");
     try {
       let paymentMethodId: string | undefined;
       try {
         paymentMethodId = resolveErpPaymentMethodId(
           erpPaymentMethods,
-          'QRIS',
-          selectedPaymentMethod && resolvePaymentMode(selectedPaymentMethod) === 'QRIS'
+          "QRIS",
+          selectedPaymentMethod &&
+            resolvePaymentMode(selectedPaymentMethod) === "QRIS"
             ? selectedPaymentMethod
             : null,
         );
       } catch (methodErr: unknown) {
-        const msg = methodErr instanceof Error ? methodErr.message : 'Metode QRIS tidak tersedia.';
-        showToast('info', `${msg} — transaksi tetap disimpan lokal.`);
+        const msg =
+          methodErr instanceof Error
+            ? methodErr.message
+            : "Metode QRIS tidak tersedia.";
+        showToast("info", `${msg} — transaksi tetap disimpan lokal.`);
       }
 
       commitPaidSaleLocalFirst({
-        paymentMode: 'QRIS',
+        paymentMode: "QRIS",
         receivedAmount: grandTotal,
-        notes: 'QRIS Layar POS',
+        notes: "QRIS Layar POS",
         paymentMethodId,
         extra: withErpTrxExtra({
           merchantUpiId: settings.upiId,
-          paymentNote: 'QRIS Layar POS',
+          paymentNote: "QRIS Layar POS",
         }),
       });
 
@@ -1127,37 +1346,52 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
     edcConfig: EdcConfiguration,
     paymentTypeOverride?: EdcPaymentType,
   ) => {
-    beginCheckoutUi('Menyimpan transaksi…');
+    beginCheckoutUi("Menyimpan transaksi…");
     try {
       const activePaymentType = paymentTypeOverride || edcPaymentType;
-      const approvalCode = result.approvalCode || '';
-      const rrn = result.referenceNumber || result.rrn || '';
-      const maskedCard = result.maskedCardNo || '';
-      const tid = result.terminalId || edcConfig.terminalId || '';
-      const bank = result.issuerName || edcConfig.bank || edcConfig.name || defaultEdc?.bank || defaultEdc?.name || 'Danamon';
-      const note = `EDC ${activePaymentType} (${bank}) ${approvalCode ? `Appr: ${approvalCode}` : ''}`.trim();
+      const approvalCode = result.approvalCode || "";
+      const rrn = result.referenceNumber || result.rrn || "";
+      const maskedCard = result.maskedCardNo || "";
+      const tid = result.terminalId || edcConfig.terminalId || "";
+      const bank =
+        result.issuerName ||
+        edcConfig.bank ||
+        edcConfig.name ||
+        defaultEdc?.bank ||
+        defaultEdc?.name ||
+        "Danamon";
+      const note =
+        `EDC ${activePaymentType} (${bank}) ${approvalCode ? `Appr: ${approvalCode}` : ""}`.trim();
 
-      const mid = result.merchantId || edcConfig.terminalId || settings.merchantId || '';
-      const merchantName = settings.merchantName || settings.shopName || '';
+      const mid =
+        result.merchantId || edcConfig.terminalId || settings.merchantId || "";
+      const merchantName = settings.merchantName || settings.shopName || "";
 
       // Map EDC payment type accurately: DEBIT -> 'Card', CREDIT -> 'Credit', QRIS -> 'QRIS'
-      const finalMode: 'Card' | 'Credit' | 'QRIS' =
-        activePaymentType === 'CREDIT' ? 'Credit' :
-          activePaymentType === 'QRIS' ? 'QRIS' : 'Card';
+      const finalMode: "Card" | "Credit" | "QRIS" =
+        activePaymentType === "CREDIT"
+          ? "Credit"
+          : activePaymentType === "QRIS"
+            ? "QRIS"
+            : "Card";
 
-      const erpPayMode: 'Card' | 'Credit' | 'QRIS' = finalMode;
+      const erpPayMode: "Card" | "Credit" | "QRIS" = finalMode;
       let erpMethodId: string | undefined;
       try {
         erpMethodId = resolveErpPaymentMethodId(
           erpPaymentMethods,
           erpPayMode,
-          selectedPaymentMethod && resolvePaymentMode(selectedPaymentMethod) === erpPayMode
+          selectedPaymentMethod &&
+            resolvePaymentMode(selectedPaymentMethod) === erpPayMode
             ? selectedPaymentMethod
             : null,
         );
       } catch (methodErr: unknown) {
-        const msg = methodErr instanceof Error ? methodErr.message : `Metode ${erpPayMode} tidak tersedia.`;
-        showToast('info', `${msg} — transaksi tetap disimpan lokal.`);
+        const msg =
+          methodErr instanceof Error
+            ? methodErr.message
+            : `Metode ${erpPayMode} tidak tersedia.`;
+        showToast("info", `${msg} — transaksi tetap disimpan lokal.`);
       }
 
       commitPaidSaleLocalFirst({
@@ -1181,7 +1415,10 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       });
 
       setIsEdcModalOpen(false);
-      showToast('success', `Pembayaran EDC ${activePaymentType} (${bank}) Berhasil!`);
+      showToast(
+        "success",
+        `Pembayaran EDC ${activePaymentType} (${bank}) Berhasil!`,
+      );
     } finally {
       endCheckoutUi();
     }
@@ -1190,13 +1427,18 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   const finalizeManualBypass = (edcSlipRefCode: string) => {
     const refCode = edcSlipRefCode.trim();
     if (!refCode) {
-      alert('Kode referensi struk EDC wajib diisi sebelum menyelesaikan transaksi manual.');
+      alert(
+        "Kode referensi struk EDC wajib diisi sebelum menyelesaikan transaksi manual.",
+      );
       return;
     }
-    const finalMode: 'Card' | 'Credit' | 'QRIS' =
-      edcPaymentType === 'CREDIT' ? 'Credit' :
-        edcPaymentType === 'QRIS' ? 'QRIS' : 'Card';
-    const bank = defaultEdc?.bank || defaultEdc?.name || 'Danamon';
+    const finalMode: "Card" | "Credit" | "QRIS" =
+      edcPaymentType === "CREDIT"
+        ? "Credit"
+        : edcPaymentType === "QRIS"
+          ? "QRIS"
+          : "Card";
+    const bank = defaultEdc?.bank || defaultEdc?.name || "Danamon";
     const note = `Bypass EDC ${edcPaymentType} (${bank}) Ref struk: ${refCode}`;
 
     let erpMethodId: string | undefined;
@@ -1204,13 +1446,17 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
       erpMethodId = resolveErpPaymentMethodId(
         erpPaymentMethods,
         finalMode,
-        selectedPaymentMethod && resolvePaymentMode(selectedPaymentMethod) === finalMode
+        selectedPaymentMethod &&
+          resolvePaymentMode(selectedPaymentMethod) === finalMode
           ? selectedPaymentMethod
           : null,
       );
     } catch (methodErr: unknown) {
-      const msg = methodErr instanceof Error ? methodErr.message : `Metode ${finalMode} tidak tersedia.`;
-      showToast('info', `${msg} — transaksi tetap disimpan lokal.`);
+      const msg =
+        methodErr instanceof Error
+          ? methodErr.message
+          : `Metode ${finalMode} tidak tersedia.`;
+      showToast("info", `${msg} — transaksi tetap disimpan lokal.`);
     }
 
     commitPaidSaleLocalFirst({
@@ -1229,16 +1475,19 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
     setIsEdcModalOpen(false);
     void EdcService.getStatus()
       .then((status) => {
-        if (status.state !== 'RECOVERY_REQUIRED' && !status.activeOperation) {
+        if (status.state !== "RECOVERY_REQUIRED" && !status.activeOperation) {
           return null;
         }
         return EdcService.resetRecovery(
-          'Bypass checkout: transaksi dicatat manual di POS setelah status EDC ambigu atau timeout',
-          'SUPERVISOR_OVERRIDE',
+          "Bypass checkout: transaksi dicatat manual di POS setelah status EDC ambigu atau timeout",
+          "SUPERVISOR_OVERRIDE",
         );
       })
       .catch(() => undefined);
-    showToast('success', `Pembayaran ${finalMode} manual dicatat. Ref: ${refCode}`);
+    showToast(
+      "success",
+      `Pembayaran ${finalMode} manual dicatat. Ref: ${refCode}`,
+    );
   };
 
   const finalizeWristbandSale = (
@@ -1250,52 +1499,57 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
   ) => {
     let paymentMethodId: string | undefined;
     try {
-      paymentMethodId = resolveEigerCoinPaymentMethodId();
+      paymentMethodId = resolveStoreCoinPaymentMethodId();
     } catch {
       paymentMethodId = undefined;
     }
 
-    const note = `EIGER Coin NFC (${coinAmount} Coin)`;
+    const note = `Store Coin NFC (${coinAmount} Coin)`;
     commitPaidSaleLocalFirst({
-      paymentMode: 'Wristband',
+      paymentMode: "Wristband",
       receivedAmount: grandTotal,
       notes: note,
       paymentMethodId,
-      customerNameOverride: customerNameFromNfc || customerName || 'Pengunjung Wristband EIGER',
+      customerNameOverride:
+        customerNameFromNfc || customerName || "Pengunjung Wristband App",
       wristbandNfcCode: nfcCode,
       wristbandEncryptedKey: encryptedKey,
       wristbandCoinAmount: coinAmount,
       wristbandCustomerId: customerId,
       extra: withErpTrxExtra({
         paymentNote: `${note} - NFC: ${nfcCode}`,
-        paymentStatus: 'Paid',
-        erpSyncStatus: 'pending',
+        paymentStatus: "Paid",
+        erpSyncStatus: "pending",
       }),
     });
 
     setIsWristbandModalOpen(false);
-    showToast('success', `Pembayaran tersimpan lokal (${coinAmount} Coin). Sinkron ERP berjalan di belakang.`);
+    showToast(
+      "success",
+      `Pembayaran tersimpan lokal (${coinAmount} Coin). Sinkron ERP berjalan di belakang.`,
+    );
   };
 
   return (
     <div className="p-4 pos-compact:p-2 pos-mini:p-2 h-[calc(100vh-3.5rem)] pos-compact:h-[calc(100vh-3rem)] pos-mini:h-[calc(100vh-3rem)] flex flex-col-reverse pos-wide:flex-row gap-4 pos-compact:gap-2 pos-mini:gap-2 overflow-hidden relative">
-
       {checkoutProcessingMessage && (
         <CheckoutProcessingOverlay message={checkoutProcessingMessage} />
       )}
 
       {/* Toast Popup Notification */}
       {toastMessage && (
-        <div className={`absolute top-6 right-6 z-50 px-4 py-2.5 rounded-xl shadow-xl font-mono text-xs font-bold flex items-center gap-2 animate-in slide-in-from-top-2 duration-200 border ${
-          toastMessage.type === 'success'
-            ? 'bg-emerald-950 text-emerald-200 border-emerald-700/80 shadow-emerald-950/40'
-            : toastMessage.type === 'info'
-              ? 'bg-sky-950 text-sky-200 border-sky-700/80 shadow-sky-950/40'
-              : 'bg-rose-950 text-rose-200 border-rose-700/80 shadow-rose-950/40'
-          }`}>
-          {toastMessage.type === 'success' ? (
+        <div
+          className={`absolute top-6 right-6 z-50 px-4 py-2.5 rounded-xl shadow-xl font-mono text-xs font-bold flex items-center gap-2 animate-in slide-in-from-top-2 duration-200 border ${
+            toastMessage.type === "success"
+              ? "bg-emerald-950 text-emerald-200 border-emerald-700/80 shadow-emerald-950/40"
+              : toastMessage.type === "info"
+                ? "bg-sky-950 text-sky-200 border-sky-700/80 shadow-sky-950/40"
+                : "bg-rose-950 text-rose-200 border-rose-700/80 shadow-rose-950/40"
+          }`}
+        >
+          {toastMessage.type === "success" ? (
             <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-          ) : toastMessage.type === 'info' ? (
+          ) : toastMessage.type === "info" ? (
             <Info className="w-4 h-4 text-sky-400 shrink-0" />
           ) : (
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
@@ -1306,7 +1560,6 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
 
       {/* Left Column: Product Search, Category Filters & Fast Product Grid */}
       <div className="flex-1 min-h-0 pos-mini:min-h-[38vh] flex flex-col bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden">
-
         {/* Cart Header */}
         <div className="p-3.5 pos-compact:p-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50/80 dark:bg-slate-800 shrink-0">
           <div className="flex items-center gap-2">
@@ -1337,7 +1590,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
               type="text"
               placeholder="Walk-in Customer"
               value={customerName}
-              onChange={e => setCustomerName(e.target.value)}
+              onChange={(e) => setCustomerName(e.target.value)}
               className="w-full px-2.5 py-1.5 pos-compact:py-1 pos-compact:px-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg outline-none"
             />
           </div>
@@ -1352,7 +1605,9 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
               maxLength={12}
               placeholder="Opsional (maks. 12 digit)"
               value={customerPhone}
-              onChange={e => setCustomerPhone(sanitizePhoneInput(e.target.value, 12))}
+              onChange={(e) =>
+                setCustomerPhone(sanitizePhoneInput(e.target.value, 12))
+              }
               className="w-full px-2.5 py-1.5 pos-compact:py-1 pos-compact:px-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg outline-none"
             />
           </div>
@@ -1364,10 +1619,12 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
             <div className="text-center py-16 text-slate-400 dark:text-slate-500 space-y-2">
               <ShoppingBag className="w-12 h-12 mx-auto stroke-1 opacity-50" />
               <p className="text-sm font-semibold">Cart is currently empty</p>
-              <p className="text-xs">Scan barcode using USB scanner or tap item cards on the left.</p>
+              <p className="text-xs">
+                Scan barcode using USB scanner or tap item cards on the left.
+              </p>
             </div>
           ) : (
-            cart.map(item => (
+            cart.map((item) => (
               <div
                 key={item.product.id}
                 className="p-2.5 pos-compact:p-1.5 pos-compact:rounded-lg rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between text-xs"
@@ -1377,8 +1634,11 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                     {item.product.name}
                   </h5>
                   <p className="text-[10px] pos-compact:text-[9px] text-slate-500 dark:text-slate-400 mt-0.5 pos-compact:mt-0 font-mono">
-                    {formatCurrencyId(item.unitSellingPrice, currency)} x {item.quantity} ={' '}
-                    <strong>{formatCurrencyId(item.totalPrice, currency)}</strong>
+                    {formatCurrencyId(item.unitSellingPrice, currency)} x{" "}
+                    {item.quantity} ={" "}
+                    <strong>
+                      {formatCurrencyId(item.totalPrice, currency)}
+                    </strong>
                   </p>
                 </div>
 
@@ -1414,12 +1674,11 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
 
         {/* Pricing Summary & Checkout Panel */}
         <div className="p-4 pos-compact:p-2 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-700 space-y-3 pos-compact:space-y-1.5 shrink-0">
-
           {/* Pricing Summary & Breakdown (Collapsible Drawer) */}
           <div className="bg-white dark:bg-slate-800/90 rounded-2xl pos-compact:rounded-xl border border-slate-200 dark:border-slate-700/80 overflow-hidden shadow-xs transition-all">
             {/* Grand Total Bar / Drawer Toggle Header */}
             <div
-              onClick={() => setIsPricingExpanded(prev => !prev)}
+              onClick={() => setIsPricingExpanded((prev) => !prev)}
               className="p-3 pos-compact:p-2 flex justify-between items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-750 transition select-none"
             >
               <div>
@@ -1428,7 +1687,9 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                     Grand Total
                   </span>
                   <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded-md">
-                    <span>{isPricingExpanded ? 'Tutup Rincian' : 'Rincian & Diskon'}</span>
+                    <span>
+                      {isPricingExpanded ? "Tutup Rincian" : "Rincian & Diskon"}
+                    </span>
                     {isPricingExpanded ? (
                       <ChevronUp className="w-3 h-3" />
                     ) : (
@@ -1438,15 +1699,20 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                 </div>
                 <div className="text-[11px] pos-compact:text-[10px] font-medium text-amber-500 font-mono flex items-center gap-1 mt-0.5 pos-compact:mt-0 pos-compact:hidden">
                   <Coins className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                  <span>{formatCoins(convertRupiahToCoins(grandTotal, 1000, 'floor'))} (Rate 1:1k)</span>
+                  <span>
+                    {formatCoins(
+                      convertRupiahToCoins(grandTotal, 1000, "floor"),
+                    )}{" "}
+                    (Rate 1:1k)
+                  </span>
                   {(discountInput > 0 || taxAmount > 0) && (
                     <span className="text-slate-400 text-[10px] ml-1">
                       {discountInput > 0
-                        ? `• ${selectedPromo ? `Promo (${selectedPromo.code || selectedPromo.name})` : 'Disc'}: -${formatCurrencyId(discountInput, currency)}`
-                        : ''}
+                        ? `• ${selectedPromo ? `Promo (${selectedPromo.code || selectedPromo.name})` : "Disc"}: -${formatCurrencyId(discountInput, currency)}`
+                        : ""}
                       {taxAmount > 0
                         ? ` • PPN ${effectiveTaxPercent}%: +${formatCurrencyId(Math.round(taxAmount), currency)}`
-                        : ''}
+                        : ""}
                     </span>
                   )}
                 </div>
@@ -1492,7 +1758,11 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                             )}
                           </div>
                           <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono">
-                            Potongan: -{currency}{discountInput.toLocaleString()} {selectedPromo.type === 'percentage' ? `(${selectedPromo.value}%)` : ''}
+                            Potongan: -{currency}
+                            {discountInput.toLocaleString()}{" "}
+                            {selectedPromo.type === "percentage"
+                              ? `(${selectedPromo.value}%)`
+                              : ""}
                           </div>
                         </div>
                       </div>
@@ -1531,34 +1801,50 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
 
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-slate-600 dark:text-slate-400">
-                    {selectedPromo ? 'Potongan Promo ERP' : `Discount Manual (${currency})`}
+                    {selectedPromo
+                      ? "Potongan Promo ERP"
+                      : `Discount Manual (${currency})`}
                   </span>
                   <input
                     type="number"
                     min="0"
                     placeholder="0"
-                    value={discountInput || ''}
+                    value={discountInput || ""}
                     disabled={!!selectedPromo}
-                    onChange={e => setDiscountInput(Math.max(0, parseFloat(e.target.value) || 0))}
-                    onClick={e => e.stopPropagation()}
+                    onChange={(e) =>
+                      setDiscountInput(
+                        Math.max(0, parseFloat(e.target.value) || 0),
+                      )
+                    }
+                    onClick={(e) => e.stopPropagation()}
                     className={`w-24 px-2 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-right font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none ${
-                      selectedPromo ? 'opacity-80 bg-slate-100 dark:bg-slate-900 cursor-not-allowed text-emerald-600 dark:text-emerald-400 font-bold' : ''
+                      selectedPromo
+                        ? "opacity-80 bg-slate-100 dark:bg-slate-900 cursor-not-allowed text-emerald-600 dark:text-emerald-400 font-bold"
+                        : ""
                     }`}
                   />
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-slate-600 dark:text-slate-400">PPN / Tax Rate (%)</span>
+                  <span className="text-slate-600 dark:text-slate-400">
+                    PPN / Tax Rate (%)
+                  </span>
                   <input
                     type="number"
                     min="0"
                     placeholder="0"
-                    value={taxPercentInput || ''}
+                    value={taxPercentInput || ""}
                     disabled={cartHasSyncedTax}
-                    onChange={e => setTaxPercentInput(Math.max(0, parseFloat(e.target.value) || 0))}
-                    onClick={e => e.stopPropagation()}
+                    onChange={(e) =>
+                      setTaxPercentInput(
+                        Math.max(0, parseFloat(e.target.value) || 0),
+                      )
+                    }
+                    onClick={(e) => e.stopPropagation()}
                     className={`w-24 px-2 py-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-right font-mono text-xs focus:ring-2 focus:ring-emerald-500 outline-none ${
-                      cartHasSyncedTax ? 'opacity-80 bg-slate-100 dark:bg-slate-900 cursor-not-allowed' : ''
+                      cartHasSyncedTax
+                        ? "opacity-80 bg-slate-100 dark:bg-slate-900 cursor-not-allowed"
+                        : ""
                     }`}
                   />
                 </div>
@@ -1576,7 +1862,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                   <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
                     <span>Pembulatan</span>
                     <span className="font-mono font-semibold text-slate-700 dark:text-slate-300">
-                      {roundingAmount > 0 ? '+' : ''}
+                      {roundingAmount > 0 ? "+" : ""}
                       {formatCurrencyId(Math.round(roundingAmount), currency)}
                     </span>
                   </div>
@@ -1592,12 +1878,13 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
               {erpPaymentMethods.length > 0 && (
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold ${
-                    paymentMethodsSource === 'erp'
-                      ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    paymentMethodsSource === "erp"
+                      ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
+                      : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                   }`}
                 >
-                  {paymentMethodsSource === 'erp' ? 'ERP' : 'Lokal'} ({erpPaymentMethods.length})
+                  {paymentMethodsSource === "erp" ? "ERP" : "Lokal"} (
+                  {erpPaymentMethods.length})
                 </span>
               )}
             </span>
@@ -1608,8 +1895,12 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
               className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 hover:underline flex items-center gap-1 transition disabled:opacity-50"
               title="Ambil ulang metode pembayaran dari ERP API"
             >
-              <RefreshCw className={`w-3 h-3 ${isLoadingPaymentMethods ? 'animate-spin' : ''}`} />
-              <span className="pos-compact:hidden">{isLoadingPaymentMethods ? 'Memuat...' : 'Ambil dari API'}</span>
+              <RefreshCw
+                className={`w-3 h-3 ${isLoadingPaymentMethods ? "animate-spin" : ""}`}
+              />
+              <span className="pos-compact:hidden">
+                {isLoadingPaymentMethods ? "Memuat..." : "Ambil dari API"}
+              </span>
             </button>
           </div>
 
@@ -1617,40 +1908,42 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
           <div
             className={`grid gap-1 pos-compact:gap-0.5 pt-0.5 auto-rows-fr ${
               erpPaymentMethods.length === 4
-                ? 'grid-cols-4'
+                ? "grid-cols-4"
                 : erpPaymentMethods.length <= 3
-                  ? 'grid-cols-3'
-                  : 'grid-cols-5'
+                  ? "grid-cols-3"
+                  : "grid-cols-5"
             }`}
           >
-            {sortErpPaymentMethods(erpPaymentMethods).map(method => {
+            {sortErpPaymentMethods(erpPaymentMethods).map((method) => {
               const mode = resolvePaymentMode(method);
               const isSelected = selectedPaymentMethod
-                ? selectedPaymentMethod.id === method.id || selectedPaymentMethod.key === method.key
+                ? selectedPaymentMethod.id === method.id ||
+                  selectedPaymentMethod.key === method.key
                 : paymentMode === mode;
-              const isWristband = mode === 'Wristband';
+              const isWristband = mode === "Wristband";
               const label =
                 method.name ||
                 (isWristband
-                  ? 'EIGER Coin'
-                  : mode === 'QRIS' || (mode as string) === 'UPI'
-                    ? 'QRIS'
+                  ? "Store Coin"
+                  : mode === "QRIS" || (mode as string) === "UPI"
+                    ? "QRIS"
                     : isManualEdcPaymentMethod(method)
-                      ? 'Manual EDC'
-                      : mode === 'Card'
-                        ? 'Card'
-                        : mode === 'Credit'
-                          ? 'Kredit'
-                          : 'CASH');
+                      ? "Manual EDC"
+                      : mode === "Card"
+                        ? "Card"
+                        : mode === "Credit"
+                          ? "Kredit"
+                          : "CASH");
 
-              const Icon =
-                isWristband
-                  ? Nfc
-                  : mode === 'QRIS' || (mode as string) === 'UPI'
-                    ? QrCode
-                    : mode === 'Card' || mode === 'Credit' || isManualEdcPaymentMethod(method)
-                      ? CreditCard
-                      : Banknote;
+              const Icon = isWristband
+                ? Nfc
+                : mode === "QRIS" || (mode as string) === "UPI"
+                  ? QrCode
+                  : mode === "Card" ||
+                      mode === "Credit" ||
+                      isManualEdcPaymentMethod(method)
+                    ? CreditCard
+                    : Banknote;
 
               return (
                 <button
@@ -1658,15 +1951,16 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                   type="button"
                   onClick={() => handleSelectPaymentMethod(method)}
                   title={`${method.name} (${method.type || mode})`}
-                  className={`min-h-[2.25rem] py-1.5 pos-compact:py-1 px-1 pos-compact:px-0.5 rounded-xl pos-compact:rounded-lg text-[11px] pos-compact:text-[9px] font-semibold border transition flex flex-col pos-compact:flex-row items-center justify-center gap-0.5 pos-compact:gap-1 overflow-visible ${isSelected
-                    ? isWristband
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-orange-500 shadow-xs'
-                      : 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700'
-                    }`}
+                  className={`min-h-[2.25rem] py-1.5 pos-compact:py-1 px-1 pos-compact:px-0.5 rounded-xl pos-compact:rounded-lg text-[11px] pos-compact:text-[9px] font-semibold border transition flex flex-col pos-compact:flex-row items-center justify-center gap-0.5 pos-compact:gap-1 overflow-visible ${
+                    isSelected
+                      ? isWristband
+                        ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-orange-500 shadow-xs"
+                        : "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  }`}
                 >
                   <Icon
-                    className={`w-3.5 h-3.5 shrink-0 ${isWristband && isSelected ? 'text-amber-300' : ''}`}
+                    className={`w-3.5 h-3.5 shrink-0 ${isWristband && isSelected ? "text-amber-300" : ""}`}
                   />
                   <span className="w-full min-w-0 flex-1 whitespace-normal text-center leading-tight break-words [overflow-wrap:anywhere]">
                     {label}
@@ -1688,56 +1982,71 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                 autoComplete="off"
                 placeholder="Approval / RRN dari struk mesin EDC"
                 value={manualEdcRefCode}
-                onChange={e => setManualEdcRefCode(e.target.value.trimStart())}
+                onChange={(e) =>
+                  setManualEdcRefCode(e.target.value.trimStart())
+                }
                 className="w-full px-2.5 py-2 pos-compact:py-1.5 pos-compact:text-xs bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 rounded-lg font-mono text-sm outline-none focus:ring-2 focus:ring-amber-500"
               />
               <p className="text-[10px] text-amber-800/80 dark:text-amber-200/70 pos-compact:hidden">
-                Pembayaran manual di mesin EDC — masukkan kode referensi sebelum selesaikan transaksi.
+                Pembayaran manual di mesin EDC — masukkan kode referensi sebelum
+                selesaikan transaksi.
               </p>
             </div>
           )}
 
           {/* EDC Connection Status Banner for QRIS, Card & Credit (bukan Manual EDC) */}
           {!isManualEdcSelected &&
-            (paymentMode === 'Card' || paymentMode === 'Credit' || paymentMode === 'QRIS') && (
-            <div className="px-2.5 py-1.5 pos-compact:px-2 pos-compact:py-1 rounded-xl pos-compact:rounded-lg bg-slate-100 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600/80 flex items-center justify-between text-[11px] pos-compact:text-[10px]">
-              <div className="flex items-center gap-1.5 truncate">
-                {activeEdcConfigs.length > 0 ? (
-                  <>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                    <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                      EDC: {defaultEdc?.name || 'Mesin Terhubung'}
-                    </span>
-                    <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">
-                      ({defaultEdc?.connectionType === 'TCP_IP' ? 'LAN' : 'USB Serial'})
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-                    <span className="text-slate-500 dark:text-slate-400 truncate">
-                      EDC belum ada (Mode Manual)
-                    </span>
-                  </>
-                )}
+            (paymentMode === "Card" ||
+              paymentMode === "Credit" ||
+              paymentMode === "QRIS") && (
+              <div className="px-2.5 py-1.5 pos-compact:px-2 pos-compact:py-1 rounded-xl pos-compact:rounded-lg bg-slate-100 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-600/80 flex items-center justify-between text-[11px] pos-compact:text-[10px]">
+                <div className="flex items-center gap-1.5 truncate">
+                  {activeEdcConfigs.length > 0 ? (
+                    <>
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                        EDC: {defaultEdc?.name || "Mesin Terhubung"}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono hidden sm:inline">
+                        (
+                        {defaultEdc?.connectionType === "TCP_IP"
+                          ? "LAN"
+                          : "USB Serial"}
+                        )
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                      <span className="text-slate-500 dark:text-slate-400 truncate">
+                        EDC belum ada (Mode Manual)
+                      </span>
+                    </>
+                  )}
+                </div>
+                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0 ml-1">
+                  {paymentMode === "QRIS" ? "QRIS EDC" : "Kartu EDC"}
+                </span>
               </div>
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0 ml-1">
-                {paymentMode === 'QRIS' ? 'QRIS EDC' : 'Kartu EDC'}
-              </span>
-            </div>
-          )}
+            )}
 
           {/* Cash Received & Change Calculator */}
-          {paymentMode === 'Cash' && grandTotal > 0 && (
+          {paymentMode === "Cash" && grandTotal > 0 && (
             <div className="p-2.5 pos-compact:p-1.5 rounded-xl pos-compact:rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 text-xs space-y-1.5 pos-compact:space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-emerald-900 dark:text-emerald-200">Amount Received ({currency}):</span>
+                <span className="font-medium text-emerald-900 dark:text-emerald-200">
+                  Amount Received ({currency}):
+                </span>
                 <input
                   type="text"
                   inputMode="numeric"
                   placeholder={formatNumberId(grandTotal)}
                   value={receivedAmountInput}
-                  onChange={e => setReceivedAmountInput(sanitizePhoneInput(e.target.value, 15))}
+                  onChange={(e) =>
+                    setReceivedAmountInput(
+                      sanitizePhoneInput(e.target.value, 15),
+                    )
+                  }
                   className="w-28 px-2 py-1 bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 rounded-lg text-right font-mono font-bold text-sm outline-none"
                 />
               </div>
@@ -1749,7 +2058,9 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
 
               {receivedNum > 0 && (
                 <div className="flex justify-between items-center pt-1 border-t border-emerald-200/60 dark:border-emerald-800/60 text-xs">
-                  <span className="text-slate-600 dark:text-slate-400">Change Due to Customer:</span>
+                  <span className="text-slate-600 dark:text-slate-400">
+                    Change Due to Customer:
+                  </span>
                   <span className="font-bold font-mono text-sm text-emerald-700 dark:text-emerald-300">
                     {formatCurrencyId(changeDue, currency)}
                   </span>
@@ -1768,48 +2079,54 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
               (isManualEdcSelected && !manualEdcRefCode.trim()) ||
               (isManualEdcSelected && grandTotal <= 0)
             }
-            className={`w-full py-3.5 pos-compact:py-2.5 rounded-2xl pos-compact:rounded-xl font-bold text-sm pos-compact:text-xs flex items-center justify-center gap-2 pos-compact:gap-1.5 shadow-lg pos-compact:shadow-md transition ${cart.length === 0 || isCheckoutProcessing
-              ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed shadow-none'
-              : paymentMode === 'Wristband'
-                ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-orange-500/20 active:scale-[0.99]'
-                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20 active:scale-[0.99]'
-              }`}
+            className={`w-full py-3.5 pos-compact:py-2.5 rounded-2xl pos-compact:rounded-xl font-bold text-sm pos-compact:text-xs flex items-center justify-center gap-2 pos-compact:gap-1.5 shadow-lg pos-compact:shadow-md transition ${
+              cart.length === 0 || isCheckoutProcessing
+                ? "bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed shadow-none"
+                : paymentMode === "Wristband"
+                  ? "bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-orange-500/20 active:scale-[0.99]"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20 active:scale-[0.99]"
+            }`}
           >
             {isCheckoutProcessing ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin shrink-0" />
-                <span className="truncate text-xs sm:text-sm">{checkoutProcessingMessage}</span>
+                <span className="truncate text-xs sm:text-sm">
+                  {checkoutProcessingMessage}
+                </span>
               </>
-            ) : paymentMode === 'Wristband' ? (
+            ) : paymentMode === "Wristband" ? (
               <>
                 <Nfc className="w-5 h-5 text-amber-200 animate-pulse" />
-                <span>Bayar EIGER Coin</span>
+                <span>Bayar Store Coin</span>
               </>
             ) : (
               <>
                 <CheckCircle className="w-5 h-5 pos-compact:w-4 pos-compact:h-4" />
-                <span className="pos-compact:hidden">Complete & Print Bill (F2)</span>
-                <span className="hidden pos-compact:inline">Selesai & Print (F2)</span>
+                <span className="pos-compact:hidden">
+                  Complete & Print Bill (F2)
+                </span>
+                <span className="hidden pos-compact:inline">
+                  Selesai & Print (F2)
+                </span>
               </>
             )}
           </button>
-
         </div>
-
       </div>
 
       {/* Right Column: Active Cart Terminal & Checkout */}
       <div className="w-full pos-wide:w-[420px] lg:pos-wide:w-[460px] pos-wide:pos-compact:w-[360px] shrink-0 min-h-0 pos-mini:max-h-[42vh] pos-mini:min-h-[240px] flex flex-col bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden">
         {/* Top Search & Barcode Bar */}
         <div className="p-3.5 pos-mini:p-2.5 border-b border-slate-200 dark:border-slate-700 space-y-2.5 pos-mini:space-y-2 bg-slate-50/50 dark:bg-slate-800/80">
-
           {/* Scanner Status Indicator Header */}
           <div className="flex flex-col gap-1.5 pos-wide:flex-row pos-wide:items-center pos-wide:justify-between text-[11px] pos-mini:text-[10px] font-mono border-b border-slate-200/60 dark:border-slate-700/60 pb-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
               <span className="inline-flex items-center gap-1.5 px-2 py-0.5 pos-mini:px-1.5 max-w-full bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 rounded-full font-bold border border-emerald-500/30">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                 <span className="truncate">
-                  <span className="pos-mini:hidden">USB Scanner Ready (Primary)</span>
+                  <span className="pos-mini:hidden">
+                    USB Scanner Ready (Primary)
+                  </span>
                   <span className="hidden pos-mini:inline">USB Scanner</span>
                 </span>
               </span>
@@ -1820,14 +2137,26 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
 
             {/* Keyboard Shortcuts Legend */}
             <div className="flex flex-wrap items-center gap-1 text-slate-500 dark:text-slate-400 text-[10px] shrink-0">
-              <Keyboard className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden />
-              <span className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-bold" title="Checkout (F2)">
+              <Keyboard
+                className="w-3.5 h-3.5 text-slate-400 shrink-0"
+                aria-hidden
+              />
+              <span
+                className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-bold"
+                title="Checkout (F2)"
+              >
                 F2<span className="pos-mini:hidden">: Checkout</span>
               </span>
-              <span className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-bold" title="Focus barcode (F3)">
+              <span
+                className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-bold"
+                title="Focus barcode (F3)"
+              >
                 F3<span className="pos-mini:hidden">: Focus</span>
               </span>
-              <span className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-bold" title="Camera scanner (F4)">
+              <span
+                className="px-1.5 py-0.5 bg-slate-200 dark:bg-slate-700 rounded font-bold"
+                title="Camera scanner (F4)"
+              >
                 F4<span className="pos-mini:hidden">: Camera</span>
               </span>
             </div>
@@ -1841,9 +2170,9 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                 type="text"
                 placeholder="Scan barcode / cari produk… (F3)"
                 value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                onKeyDown={e => {
-                  if (e.key === 'Enter') {
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
                     handleBarcodeScanned(searchQuery);
                   }
                 }}
@@ -1852,7 +2181,10 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => { setSearchQuery(''); focusBarcodeInput(); }}
+                  onClick={() => {
+                    setSearchQuery("");
+                    focusBarcodeInput();
+                  }}
                   className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
                   title="Clear Search"
                 >
@@ -1880,22 +2212,30 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                 className="py-2 px-2 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-xl font-bold text-xs flex items-center justify-center gap-1 transition border border-emerald-300/60 dark:border-emerald-800 disabled:opacity-50 truncate"
                 title="Sinkronisasi Produk Retail dari ERP (GET /products/all-type)"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 ${isLoadingKatalog ? 'animate-spin' : ''}`} />
-                <span className="truncate">{isLoadingKatalog ? 'Syncing...' : 'Sync ERP'}</span>
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 ${isLoadingKatalog ? "animate-spin" : ""}`}
+                />
+                <span className="truncate">
+                  {isLoadingKatalog ? "Syncing..." : "Sync ERP"}
+                </span>
               </button>
             </div>
           </div>
 
           {/* Category Pill Filters */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
-            {categories.map(cat => (
+            {categories.map((cat) => (
               <button
                 key={cat}
-                onClick={() => { setSelectedCategory(cat); focusBarcodeInput(); }}
-                className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition ${selectedCategory === cat
-                  ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold shadow-xs'
-                  : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600'
-                  }`}
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  focusBarcodeInput();
+                }}
+                className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition ${
+                  selectedCategory === cat
+                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold shadow-xs"
+                    : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600"
+                }`}
               >
                 {cat}
               </button>
@@ -1908,29 +2248,35 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
           {filteredProducts.length === 0 ? (
             <div className="col-span-full text-center py-12 text-slate-400 dark:text-slate-500 space-y-2">
               <Search className="w-10 h-10 mx-auto stroke-1" />
-              <p className="text-sm font-medium">No items matched search query.</p>
-              <p className="text-xs">Scan product barcode or select another category.</p>
+              <p className="text-sm font-medium">
+                No items matched search query.
+              </p>
+              <p className="text-xs">
+                Scan product barcode or select another category.
+              </p>
             </div>
           ) : (
             <>
-              {displayedProducts.map(product => {
-                const checkoutId = resolveCheckoutProductIdResolved(product, p =>
-                  sqliteDB.resolveProductForCheckout(p),
+              {displayedProducts.map((product) => {
+                const checkoutId = resolveCheckoutProductIdResolved(
+                  product,
+                  (p) => sqliteDB.resolveProductForCheckout(p),
                 );
                 const erpStock = erpStockByProductId[checkoutId];
                 const isOut = product.quantity <= 0;
                 const isLow = product.quantity <= (product.minStockLevel || 10);
-                const formattedPrice = `${currency} ${resolveProductDisplayFinalPrice(product).toLocaleString('id-ID')}`;
+                const formattedPrice = `${currency} ${resolveProductDisplayFinalPrice(product).toLocaleString("id-ID")}`;
 
                 return (
                   <button
                     key={product.id}
                     onClick={() => addToCart(product)}
                     disabled={isOut}
-                    className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all duration-150 relative group ${isOut
-                      ? 'bg-slate-100/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 opacity-60 cursor-not-allowed'
-                      : 'bg-white dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-500 dark:hover:border-emerald-500 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer'
-                      }`}
+                    className={`p-3 rounded-2xl border text-left flex flex-col justify-between transition-all duration-150 relative group ${
+                      isOut
+                        ? "bg-slate-100/70 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 opacity-60 cursor-not-allowed"
+                        : "bg-white dark:bg-slate-800/90 border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-500 dark:hover:border-emerald-500 hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                    }`}
                   >
                     <div>
                       {/* Top Badges: Category & Stock Alert */}
@@ -1973,14 +2319,17 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                       </span>
 
                       <span
-                        className={`text-[10px] font-medium font-mono px-2 py-0.5 rounded-full shrink-0 ${isOut
-                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                          : isLow
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
-                          }`}
+                        className={`text-[10px] font-medium font-mono px-2 py-0.5 rounded-full shrink-0 ${
+                          isOut
+                            ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                            : isLow
+                              ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                              : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+                        }`}
                       >
-                        {isOut ? '0' : `${product.quantity} ${product.unit || 'pcs'}`}
+                        {isOut
+                          ? "0"
+                          : `${product.quantity} ${product.unit || "pcs"}`}
                       </span>
                     </div>
                   </button>
@@ -1991,17 +2340,17 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                 <div className="col-span-full py-2 flex justify-center">
                   <button
                     type="button"
-                    onClick={() => setDisplayLimit(prev => prev + 60)}
+                    onClick={() => setDisplayLimit((prev) => prev + 60)}
                     className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition"
                   >
-                    Load More ({displayedProducts.length} of {filteredProducts.length} items)
+                    Load More ({displayedProducts.length} of{" "}
+                    {filteredProducts.length} items)
                   </button>
                 </div>
               )}
             </>
           )}
         </div>
-
       </div>
 
       {/* Dynamic UPI Payment Modal (Fallback Screen QR) */}
@@ -2085,12 +2434,12 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                   <input
                     type="text"
                     value={promoCodeInput}
-                    onChange={e => {
+                    onChange={(e) => {
                       setPromoCodeInput(e.target.value.toUpperCase());
                       if (promoCodeError) setPromoCodeError(null);
                     }}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
                         e.preventDefault();
                         handleApplyPromoCode();
                       }
@@ -2098,14 +2447,14 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                     placeholder="Contoh: EALDISC10"
                     className={`w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-xl text-xs font-mono font-bold tracking-wider uppercase text-slate-900 dark:text-slate-100 focus:ring-2 outline-none ${
                       promoCodeError
-                        ? 'border-rose-500 focus:ring-rose-500'
-                        : 'border-slate-200 dark:border-slate-600 focus:ring-emerald-500'
+                        ? "border-rose-500 focus:ring-rose-500"
+                        : "border-slate-200 dark:border-slate-600 focus:ring-emerald-500"
                     }`}
                   />
                   {promoCodeInput && (
                     <button
                       type="button"
-                      onClick={() => setPromoCodeInput('')}
+                      onClick={() => setPromoCodeInput("")}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
                     >
                       &times;
@@ -2123,7 +2472,10 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                 </button>
               </div>
               {promoCodeError && (
-                <p className="mt-2 text-[11px] font-medium text-rose-600 dark:text-rose-400" role="alert">
+                <p
+                  className="mt-2 text-[11px] font-medium text-rose-600 dark:text-rose-400"
+                  role="alert"
+                >
                   {promoCodeError}
                 </p>
               )}
@@ -2141,7 +2493,9 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                   disabled={isLoadingPromos}
                   className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 disabled:opacity-50 cursor-pointer"
                 >
-                  <RefreshCw className={`w-3 h-3 ${isLoadingPromos ? 'animate-spin' : ''}`} />
+                  <RefreshCw
+                    className={`w-3 h-3 ${isLoadingPromos ? "animate-spin" : ""}`}
+                  />
                   <span>Refresh Promo</span>
                 </button>
               </div>
@@ -2158,24 +2512,31 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                     Tidak ada promo aktif untuk outlet ini
                   </p>
                   <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                    Kasir tetap dapat memasukkan diskon manual pada drawer rincian.
+                    Kasir tetap dapat memasukkan diskon manual pada drawer
+                    rincian.
                   </p>
                 </div>
               ) : (
                 promotions.map((promo) => {
                   const isSelected = selectedPromo?.id === promo.id;
-                  const validation = PromotionApiService.validatePromo(promo, subtotal);
-                  const discountValue = PromotionApiService.calculateDiscount(promo, subtotal);
+                  const validation = PromotionApiService.validatePromo(
+                    promo,
+                    subtotal,
+                  );
+                  const discountValue = PromotionApiService.calculateDiscount(
+                    promo,
+                    subtotal,
+                  );
 
                   return (
                     <div
                       key={promo.id}
                       className={`p-3.5 rounded-xl border transition-all relative ${
                         isSelected
-                          ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs'
+                          ? "border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20 shadow-xs"
                           : validation.valid
-                          ? 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700/60'
-                          : 'border-slate-200/60 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/30 opacity-70'
+                            ? "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-emerald-300 dark:hover:border-emerald-700/60"
+                            : "border-slate-200/60 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/30 opacity-70"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -2189,12 +2550,16 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                                 {promo.code}
                               </span>
                             )}
-                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                              promo.type === 'percentage'
-                                ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300'
-                                : 'bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300'
-                            }`}>
-                              {promo.type === 'percentage' ? `Diskon ${promo.value}%` : `Potongan Rp${promo.value.toLocaleString()}`}
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                                promo.type === "percentage"
+                                  ? "bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300"
+                                  : "bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300"
+                              }`}
+                            >
+                              {promo.type === "percentage"
+                                ? `Diskon ${promo.value}%`
+                                : `Potongan Rp${promo.value.toLocaleString()}`}
                             </span>
                           </div>
 
@@ -2207,14 +2572,20 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                           <div className="flex items-center gap-3 mt-2 text-[10px] text-slate-500 dark:text-slate-400 flex-wrap">
                             {promo.min_order_amount ? (
                               <span>
-                                Min. Belanja: <strong className="font-mono text-slate-700 dark:text-slate-300">Rp{promo.min_order_amount.toLocaleString()}</strong>
+                                Min. Belanja:{" "}
+                                <strong className="font-mono text-slate-700 dark:text-slate-300">
+                                  Rp{promo.min_order_amount.toLocaleString()}
+                                </strong>
                               </span>
                             ) : (
                               <span>Tanpa Min. Belanja</span>
                             )}
                             {promo.max_discount_amount && (
                               <span>
-                                Maks. Potongan: <strong className="font-mono text-slate-700 dark:text-slate-300">Rp{promo.max_discount_amount.toLocaleString()}</strong>
+                                Maks. Potongan:{" "}
+                                <strong className="font-mono text-slate-700 dark:text-slate-300">
+                                  Rp{promo.max_discount_amount.toLocaleString()}
+                                </strong>
                               </span>
                             )}
                           </div>
@@ -2249,8 +2620,8 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                               disabled={!validation.valid}
                               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
                                 validation.valid
-                                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                                  : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
+                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                                  : "bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed"
                               }`}
                             >
                               <span>Gunakan</span>
@@ -2258,7 +2629,8 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                           )}
                           {validation.valid && (
                             <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-                              -{currency}{discountValue.toLocaleString()}
+                              -{currency}
+                              {discountValue.toLocaleString()}
                             </span>
                           )}
                         </div>
@@ -2272,7 +2644,11 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
             {/* Footer */}
             <div className="p-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 flex items-center justify-between text-xs">
               <span className="text-slate-500 dark:text-slate-400">
-                Subtotal Keranjang: <strong className="font-mono text-slate-800 dark:text-slate-200">{currency}{subtotal.toLocaleString()}</strong>
+                Subtotal Keranjang:{" "}
+                <strong className="font-mono text-slate-800 dark:text-slate-200">
+                  {currency}
+                  {subtotal.toLocaleString()}
+                </strong>
               </span>
               <button
                 type="button"
@@ -2285,7 +2661,6 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
           </div>
         </div>
       )}
-
     </div>
   );
 };

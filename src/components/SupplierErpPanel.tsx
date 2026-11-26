@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { ShopSettings } from '../types';
-import { VendorApiService, ErpVendor } from '../services/vendorApi.service';
+import React, { useState, useEffect } from "react";
+import { ShopSettings } from "../types";
+import { VendorApiService, ErpVendor } from "../services/vendorApi.service";
 import {
   Truck,
   Plus,
@@ -17,33 +17,38 @@ import {
   CheckCircle,
   AlertCircle,
   Check,
-} from 'lucide-react';
+} from "lucide-react";
 
 interface SupplierErpPanelProps {
   settings: ShopSettings;
 }
 
-export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) => {
+export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({
+  settings,
+}) => {
   const [vendors, setVendors] = useState<ErpVendor[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
-  const [toastMsg, setToastMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [toastMsg, setToastMsg] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   // Modal State
   const [showAddEditModal, setShowAddEditModal] = useState(false);
   const [editingVendor, setEditingVendor] = useState<ErpVendor | null>(null);
   const [formData, setFormData] = useState({
-    name: '',
-    contact_person: '',
-    phone: '',
-    email: '',
-    address: '',
-    city: '',
-    npwp: '',
+    name: "",
+    contact_person: "",
+    phone: "",
+    email: "",
+    address: "",
+    city: "",
+    npwp: "",
     is_pkp: false,
-    bank_name: '',
-    account_number: '',
-    account_name: '',
+    bank_name: "",
+    account_number: "",
+    account_name: "",
     payment_due: 30,
   });
 
@@ -51,14 +56,19 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
     setLoading(true);
     setToastMsg(null);
     try {
-      const res = await VendorApiService.listVendors({ search: search || undefined });
+      const res = await VendorApiService.listVendors({
+        search: search || undefined,
+      });
       if (res.ok) {
         setVendors(res.vendors);
       } else {
         setToastMsg({ ok: false, text: `Gagal memuat vendor: ${res.message}` });
       }
     } catch (err: any) {
-      setToastMsg({ ok: false, text: err?.message || 'Gagal koneksi ke server ERP' });
+      setToastMsg({
+        ok: false,
+        text: err?.message || "Gagal koneksi ke server ERP",
+      });
     } finally {
       setLoading(false);
     }
@@ -71,17 +81,17 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
   const handleOpenAdd = () => {
     setEditingVendor(null);
     setFormData({
-      name: '',
-      contact_person: '',
-      phone: '',
-      email: '',
-      address: '',
-      city: '',
-      npwp: '',
+      name: "",
+      contact_person: "",
+      phone: "",
+      email: "",
+      address: "",
+      city: "",
+      npwp: "",
       is_pkp: false,
-      bank_name: '',
-      account_number: '',
-      account_name: '',
+      bank_name: "",
+      account_number: "",
+      account_name: "",
       payment_due: 30,
     });
     setShowAddEditModal(true);
@@ -91,16 +101,16 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
     setEditingVendor(v);
     setFormData({
       name: v.name,
-      contact_person: v.contact_person || '',
-      phone: v.phone || '',
-      email: v.email || '',
-      address: v.address || '',
-      city: v.city || '',
-      npwp: v.npwp || '',
+      contact_person: v.contact_person || "",
+      phone: v.phone || "",
+      email: v.email || "",
+      address: v.address || "",
+      city: v.city || "",
+      npwp: v.npwp || "",
       is_pkp: Boolean(v.is_pkp),
-      bank_name: v.bank_name || '',
-      account_number: v.account_number || '',
-      account_name: v.account_name || '',
+      bank_name: v.bank_name || "",
+      account_number: v.account_number || "",
+      account_name: v.account_name || "",
       payment_due: v.payment_due != null ? v.payment_due : 30,
     });
     setShowAddEditModal(true);
@@ -109,33 +119,48 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
   const handleSaveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      setToastMsg({ ok: false, text: 'Nama vendor wajib diisi.' });
+      setToastMsg({ ok: false, text: "Nama vendor wajib diisi." });
       return;
     }
 
     setLoading(true);
     try {
       if (editingVendor) {
-        const res = await VendorApiService.updateVendor(editingVendor.id, formData);
+        const res = await VendorApiService.updateVendor(
+          editingVendor.id,
+          formData,
+        );
         if (res.ok) {
-          setToastMsg({ ok: true, text: 'Data vendor berhasil diperbarui di ERP!' });
+          setToastMsg({
+            ok: true,
+            text: "Data vendor berhasil diperbarui di ERP!",
+          });
           setShowAddEditModal(false);
           loadVendors();
         } else {
-          setToastMsg({ ok: false, text: `Gagal update vendor: ${res.message}` });
+          setToastMsg({
+            ok: false,
+            text: `Gagal update vendor: ${res.message}`,
+          });
         }
       } else {
         const res = await VendorApiService.createVendor(formData);
         if (res.ok) {
-          setToastMsg({ ok: true, text: 'Vendor baru berhasil didaftarkan ke ERP Cloud!' });
+          setToastMsg({
+            ok: true,
+            text: "Vendor baru berhasil didaftarkan ke ERP Cloud!",
+          });
           setShowAddEditModal(false);
           loadVendors();
         } else {
-          setToastMsg({ ok: false, text: `Gagal mendaftar vendor: ${res.message}` });
+          setToastMsg({
+            ok: false,
+            text: `Gagal mendaftar vendor: ${res.message}`,
+          });
         }
       }
     } catch (err: any) {
-      setToastMsg({ ok: false, text: err?.message || 'Error simpan vendor' });
+      setToastMsg({ ok: false, text: err?.message || "Error simpan vendor" });
     } finally {
       setLoading(false);
     }
@@ -146,7 +171,8 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
       {/* Notice Banner */}
       <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 text-xs text-sky-900 dark:text-sky-200 flex items-center justify-between gap-2">
         <span>
-          Direktori master distributor & supplier terhubung langsung dengan backend ERP P2P (<code>/vendors</code>).
+          Direktori master distributor & supplier terhubung langsung dengan
+          backend ERP P2P (<code>/vendors</code>).
         </span>
       </div>
 
@@ -158,8 +184,8 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
             type="text"
             placeholder="Cari nama vendor, PIC, telepon..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && loadVendors()}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && loadVendors()}
             className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs text-slate-800 dark:text-slate-100 outline-none"
           />
         </div>
@@ -171,7 +197,7 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
             className="p-2 bg-sky-100 hover:bg-sky-200 dark:bg-sky-950 dark:hover:bg-sky-900 text-sky-700 dark:text-sky-300 rounded-xl transition cursor-pointer"
             title="Refresh Vendors"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
           </button>
 
           <button
@@ -188,11 +214,15 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
         <div
           className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
             toastMsg.ok
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+              : "bg-rose-50 text-rose-800 border border-rose-200"
           }`}
         >
-          {toastMsg.ok ? <CheckCircle className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+          {toastMsg.ok ? (
+            <CheckCircle className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
           <span>{toastMsg.text}</span>
         </div>
       )}
@@ -202,10 +232,14 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
         {vendors.length === 0 ? (
           <div className="col-span-full py-12 text-center text-slate-400">
             <Truck className="w-8 h-8 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
-            <p className="text-xs">{loading ? 'Memuat vendor ERP...' : 'Belum ada data vendor terdaftar di ERP.'}</p>
+            <p className="text-xs">
+              {loading
+                ? "Memuat vendor ERP..."
+                : "Belum ada data vendor terdaftar di ERP."}
+            </p>
           </div>
         ) : (
-          vendors.map(v => (
+          vendors.map((v) => (
             <div
               key={v.id}
               className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3 shadow-xs hover:border-slate-300 dark:hover:border-slate-600 transition"
@@ -213,7 +247,9 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">{v.name}</span>
+                    <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                      {v.name}
+                    </span>
                     {v.is_pkp && (
                       <span className="px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 text-[9px] font-bold">
                         PKP
@@ -221,7 +257,9 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
                     )}
                   </div>
                   {v.contact_person && (
-                    <div className="text-[11px] text-slate-500 mt-0.5">PIC: {v.contact_person}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5">
+                      PIC: {v.contact_person}
+                    </div>
                   )}
                 </div>
 
@@ -257,7 +295,8 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
                   <div className="flex items-center gap-2">
                     <CreditCard className="w-3.5 h-3.5 text-slate-400" />
                     <span className="truncate max-w-[200px]">
-                      {v.bank_name} {v.account_number ? `(${v.account_number})` : ''}
+                      {v.bank_name}{" "}
+                      {v.account_number ? `(${v.account_number})` : ""}
                     </span>
                   </div>
                 )}
@@ -266,7 +305,7 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
               <div className="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-[11px]">
                 <span className="text-slate-500">Termin Pembayaran:</span>
                 <span className="font-bold text-slate-700 dark:text-slate-200">
-                  {v.payment_due != null ? `${v.payment_due} Hari` : 'Net 30'}
+                  {v.payment_due != null ? `${v.payment_due} Hari` : "Net 30"}
                 </span>
               </div>
             </div>
@@ -281,45 +320,67 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
               <h3 className="font-bold text-base text-slate-800 dark:text-slate-100 flex items-center gap-2">
                 <Truck className="w-5 h-5 text-emerald-600" />
-                <span>{editingVendor ? 'Edit Vendor ERP' : 'Tambah Vendor Baru ke ERP'}</span>
+                <span>
+                  {editingVendor
+                    ? "Edit Vendor ERP"
+                    : "Tambah Vendor Baru ke ERP"}
+                </span>
               </h3>
-              <button onClick={() => setShowAddEditModal(false)} className="p-1 text-slate-400 hover:text-slate-600">
+              <button
+                onClick={() => setShowAddEditModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="block font-semibold mb-1">Nama Perusahaan Vendor / Distributor *</label>
+                <label className="block font-semibold mb-1">
+                  Nama Perusahaan Vendor / Distributor *
+                </label>
                 <input
                   type="text"
                   required
-                  placeholder="Contoh: PT. Eiger Supply Chain"
+                  placeholder="Contoh: PT. Contoh Supplier"
                   value={formData.name}
-                  onChange={e => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Nama Kontak / PIC</label>
+                  <label className="block font-semibold mb-1">
+                    Nama Kontak / PIC
+                  </label>
                   <input
                     type="text"
                     placeholder="Nama penanggung jawab"
                     value={formData.contact_person}
-                    onChange={e => setFormData({ ...formData, contact_person: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        contact_person: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1">Nomor Telepon / WA</label>
+                  <label className="block font-semibold mb-1">
+                    Nomor Telepon / WA
+                  </label>
                   <input
                     type="text"
                     placeholder="08123456789"
                     value={formData.phone}
-                    onChange={e => setFormData({ ...formData, phone: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, phone: e.target.value })
+                    }
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                   />
                 </div>
@@ -332,19 +393,28 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
                     type="email"
                     placeholder="vendor@mail.com"
                     value={formData.email}
-                    onChange={e => setFormData({ ...formData, email: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1">Termin Pembayaran (Hari)</label>
+                  <label className="block font-semibold mb-1">
+                    Termin Pembayaran (Hari)
+                  </label>
                   <input
                     type="number"
                     min="0"
                     placeholder="30"
                     value={formData.payment_due}
-                    onChange={e => setFormData({ ...formData, payment_due: Number(e.target.value) })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        payment_due: Number(e.target.value),
+                      })
+                    }
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                   />
                 </div>
@@ -357,7 +427,9 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
                     type="text"
                     placeholder="Nomor NPWP"
                     value={formData.npwp}
-                    onChange={e => setFormData({ ...formData, npwp: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, npwp: e.target.value })
+                    }
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                   />
                 </div>
@@ -367,10 +439,14 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
                     <input
                       type="checkbox"
                       checked={formData.is_pkp}
-                      onChange={e => setFormData({ ...formData, is_pkp: e.target.checked })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, is_pkp: e.target.checked })
+                      }
                       className="w-4 h-4 rounded text-emerald-600 accent-emerald-600"
                     />
-                    <span className="font-semibold">PKP (Pengusaha Kena Pajak)</span>
+                    <span className="font-semibold">
+                      PKP (Pengusaha Kena Pajak)
+                    </span>
                   </label>
                 </div>
               </div>
@@ -382,30 +458,43 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
                     type="text"
                     placeholder="Contoh: BCA, Mandiri"
                     value={formData.bank_name}
-                    onChange={e => setFormData({ ...formData, bank_name: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, bank_name: e.target.value })
+                    }
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold mb-1">Nomor Rekening</label>
+                  <label className="block font-semibold mb-1">
+                    Nomor Rekening
+                  </label>
                   <input
                     type="text"
                     placeholder="1234567890"
                     value={formData.account_number}
-                    onChange={e => setFormData({ ...formData, account_number: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        account_number: e.target.value,
+                      })
+                    }
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Alamat Kantor / Gudang</label>
+                <label className="block font-semibold mb-1">
+                  Alamat Kantor / Gudang
+                </label>
                 <input
                   type="text"
                   placeholder="Jl. Industri No. 45"
                   value={formData.address}
-                  onChange={e => setFormData({ ...formData, address: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, address: e.target.value })
+                  }
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl"
                 />
               </div>
@@ -423,7 +512,11 @@ export const SupplierErpPanel: React.FC<SupplierErpPanelProps> = ({ settings }) 
                   disabled={loading}
                   className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl font-bold"
                 >
-                  {loading ? 'Menyimpan...' : editingVendor ? 'Update Vendor' : 'Simpan ke ERP'}
+                  {loading
+                    ? "Menyimpan..."
+                    : editingVendor
+                      ? "Update Vendor"
+                      : "Simpan ke ERP"}
                 </button>
               </div>
             </form>

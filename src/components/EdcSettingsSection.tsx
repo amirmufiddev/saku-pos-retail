@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   CreditCard,
   Plus,
@@ -21,27 +21,35 @@ import {
   Server,
   Layers,
   AlertTriangle,
-  Info
-} from 'lucide-react';
-import { sqliteDB } from '../db/sqliteStorage';
-import type { EdcConfiguration, EdcConnectionType } from '../types/edc-config';
-import { formatEdcConnectionLabel, mapEdcConfigToTestParams } from '../types/edc-config';
-import { EdcService, isDesktopPos } from '../services/edcService';
-import { EdcApiService, PosSalesErpConfig } from '../services/edcApi.service';
-import { syncEdcMasterFromErp } from '../services/edcErpSync.service';
-import { EdcConfigurationFormModal } from './EdcConfigurationFormModal';
-import { EdcConnectionTestResultModal } from './EdcConnectionTestResultModal';
+  Info,
+} from "lucide-react";
+import { sqliteDB } from "../db/sqliteStorage";
+import type { EdcConfiguration, EdcConnectionType } from "../types/edc-config";
+import {
+  formatEdcConnectionLabel,
+  mapEdcConfigToTestParams,
+} from "../types/edc-config";
+import { EdcService, isDesktopPos } from "../services/edcService";
+import { EdcApiService, PosSalesErpConfig } from "../services/edcApi.service";
+import { syncEdcMasterFromErp } from "../services/edcErpSync.service";
+import { EdcConfigurationFormModal } from "./EdcConfigurationFormModal";
+import { EdcConnectionTestResultModal } from "./EdcConnectionTestResultModal";
 
 export const EdcSettingsSection: React.FC = () => {
   const [configs, setConfigs] = useState<EdcConfiguration[]>([]);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
-  const [editingConfig, setEditingConfig] = useState<EdcConfiguration | null>(null);
+  const [editingConfig, setEditingConfig] = useState<EdcConfiguration | null>(
+    null,
+  );
 
   // ERP Cloud Sync State
   const [isSyncingErp, setIsSyncingErp] = useState(false);
   const [pushingId, setPushingId] = useState<string | null>(null);
   const [erpConfig, setErpConfig] = useState<PosSalesErpConfig | null>(null);
-  const [syncStatusMsg, setSyncStatusMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [syncStatusMsg, setSyncStatusMsg] = useState<{
+    type: "success" | "error" | "info";
+    text: string;
+  } | null>(null);
 
   // Test modal states
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
@@ -54,7 +62,7 @@ export const EdcSettingsSection: React.FC = () => {
     terminalId?: string;
   }>({
     success: false,
-    message: '',
+    message: "",
   });
 
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -89,24 +97,27 @@ export const EdcSettingsSection: React.FC = () => {
       if (syncRes.ok && syncRes.count > 0) {
         loadConfigs();
         setSyncStatusMsg({
-          type: 'success',
+          type: "success",
           text: `Berhasil sinkronisasi ${syncRes.count} mesin EDC dari ERP Cloud! Data tersimpan di SQLite lokal.`,
         });
       } else if (syncRes.ok && syncRes.count === 0) {
         setSyncStatusMsg({
-          type: 'info',
-          text: 'Koneksi ERP aktif, belum ada mesin EDC yang terdaftar di Cloud untuk outlet ini. Anda dapat mendaftarkan EDC lokal.',
+          type: "info",
+          text: "Koneksi ERP aktif, belum ada mesin EDC yang terdaftar di Cloud untuk outlet ini. Anda dapat mendaftarkan EDC lokal.",
         });
       } else {
         setSyncStatusMsg({
-          type: 'error',
+          type: "error",
           text: syncRes.message,
         });
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Gagal sinkronisasi dengan ERP Cloud.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Gagal sinkronisasi dengan ERP Cloud.";
       setSyncStatusMsg({
-        type: 'error',
+        type: "error",
         text: message,
       });
     } finally {
@@ -121,19 +132,19 @@ export const EdcSettingsSection: React.FC = () => {
       const res = await EdcApiService.pushEdcConfiguration(config);
       if (res.ok) {
         setSyncStatusMsg({
-          type: 'success',
+          type: "success",
           text: res.message,
         });
       } else {
         setSyncStatusMsg({
-          type: 'error',
+          type: "error",
           text: res.message,
         });
       }
     } catch (err: any) {
       setSyncStatusMsg({
-        type: 'error',
-        text: err?.message || 'Gagal mengirim konfigurasi ke ERP Cloud.',
+        type: "error",
+        text: err?.message || "Gagal mengirim konfigurasi ke ERP Cloud.",
       });
     } finally {
       setPushingId(null);
@@ -151,7 +162,10 @@ export const EdcSettingsSection: React.FC = () => {
   };
 
   const handleSaveConfig = (
-    configData: Partial<EdcConfiguration> & { name: string; connectionType: EdcConnectionType }
+    configData: Partial<EdcConfiguration> & {
+      name: string;
+      connectionType: EdcConnectionType;
+    },
   ) => {
     sqliteDB.saveEdcConfiguration(configData);
     loadConfigs();
@@ -178,7 +192,7 @@ export const EdcSettingsSection: React.FC = () => {
 
       // Update SQLite record with persistent hardware identity
       sqliteDB.updateEdcTestResult(config.id, {
-        lastTestStatus: result.success ? 'CONNECTED' : 'FAILED',
+        lastTestStatus: result.success ? "CONNECTED" : "FAILED",
         lastTestedAt: timestamp,
         lastTestError: result.success ? undefined : result.message,
         terminalId: result.terminalId,
@@ -199,9 +213,9 @@ export const EdcSettingsSection: React.FC = () => {
       setIsTestModalOpen(true);
     } catch (err: any) {
       const timestamp = new Date().toISOString();
-      const errorMsg = err?.message || 'Gagal menghubungi mesin EDC.';
+      const errorMsg = err?.message || "Gagal menghubungi mesin EDC.";
       sqliteDB.updateEdcTestResult(config.id, {
-        lastTestStatus: 'FAILED',
+        lastTestStatus: "FAILED",
         lastTestedAt: timestamp,
         lastTestError: errorMsg,
       });
@@ -209,7 +223,7 @@ export const EdcSettingsSection: React.FC = () => {
 
       setTestResult({
         success: false,
-        message: 'Koneksi ke mesin EDC gagal.',
+        message: "Koneksi ke mesin EDC gagal.",
         config,
         errorDetail: errorMsg,
       });
@@ -223,7 +237,6 @@ export const EdcSettingsSection: React.FC = () => {
 
   return (
     <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-6">
-      
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-4">
         <div className="flex items-center gap-3">
@@ -241,7 +254,8 @@ export const EdcSettingsSection: React.FC = () => {
               </span>
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Integrasi pembayaran kartu Debit / Kredit & QRIS EDC (Bank Danamon / ECR Protocol) diselaraskan dengan Master ERP.
+              Integrasi pembayaran kartu Debit / Kredit & QRIS EDC (Bank Danamon
+              / ECR Protocol) diselaraskan dengan Master ERP.
             </p>
           </div>
         </div>
@@ -255,8 +269,10 @@ export const EdcSettingsSection: React.FC = () => {
             className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl transition cursor-pointer disabled:opacity-50"
             title="Sinkronisasi konfigurasi EDC dari ERP Cloud"
           >
-            <CloudDownload className={`w-4 h-4 text-sky-500 ${isSyncingErp ? 'animate-bounce' : ''}`} />
-            <span>{isSyncingErp ? 'Syncing...' : 'Sync dari ERP'}</span>
+            <CloudDownload
+              className={`w-4 h-4 text-sky-500 ${isSyncingErp ? "animate-bounce" : ""}`}
+            />
+            <span>{isSyncingErp ? "Syncing..." : "Sync dari ERP"}</span>
           </button>
 
           {/* Add EDC Button */}
@@ -273,24 +289,29 @@ export const EdcSettingsSection: React.FC = () => {
 
       {/* Sync Status Banner */}
       {syncStatusMsg && (
-        <div className={`p-3.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 animate-fadeIn ${
-          syncStatusMsg.type === 'success'
-            ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
-            : syncStatusMsg.type === 'info'
-            ? 'bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200 border border-sky-200 dark:border-sky-800'
-            : 'bg-rose-50 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 border border-rose-200 dark:border-rose-800'
-        }`}>
+        <div
+          className={`p-3.5 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 animate-fadeIn ${
+            syncStatusMsg.type === "success"
+              ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800"
+              : syncStatusMsg.type === "info"
+                ? "bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200 border border-sky-200 dark:border-sky-800"
+                : "bg-rose-50 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 border border-rose-200 dark:border-rose-800"
+          }`}
+        >
           <div className="flex items-center gap-2">
-            {syncStatusMsg.type === 'success' ? (
+            {syncStatusMsg.type === "success" ? (
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : syncStatusMsg.type === 'info' ? (
+            ) : syncStatusMsg.type === "info" ? (
               <Info className="w-4 h-4 text-sky-600 shrink-0" />
             ) : (
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
             )}
             <span>{syncStatusMsg.text}</span>
           </div>
-          <button onClick={() => setSyncStatusMsg(null)} className="p-1 hover:opacity-75 cursor-pointer">
+          <button
+            onClick={() => setSyncStatusMsg(null)}
+            className="p-1 hover:opacity-75 cursor-pointer"
+          >
             &times;
           </button>
         </div>
@@ -310,17 +331,25 @@ export const EdcSettingsSection: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="p-2.5 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-            <span className="text-[10px] text-slate-400 block">Tenant App Name:</span>
+            <span className="text-[10px] text-slate-400 block">
+              Tenant App Name:
+            </span>
             <span className="font-mono font-bold text-slate-700 dark:text-slate-200 truncate block">
               {tenantInfo.appName}
             </span>
           </div>
 
           <div className="p-2.5 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-            <span className="text-[10px] text-slate-400 block">Active Outlet:</span>
+            <span className="text-[10px] text-slate-400 block">
+              Active Outlet:
+            </span>
             <span
               className="font-bold text-slate-700 dark:text-slate-200 truncate block"
-              title={tenantInfo.outletId !== 'Belum diisi' ? tenantInfo.outletId : undefined}
+              title={
+                tenantInfo.outletId !== "Belum diisi"
+                  ? tenantInfo.outletId
+                  : undefined
+              }
             >
               {tenantInfo.outletName}
             </span>
@@ -328,19 +357,23 @@ export const EdcSettingsSection: React.FC = () => {
 
           <div className="p-2.5 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
             <span className="text-[10px] text-slate-400 block flex items-center gap-1">
-              <Coins className="w-3 h-3 text-amber-500" /> Eiger Coin Rate:
+              <Coins className="w-3 h-3 text-amber-500" /> Store Coin Rate:
             </span>
             <span className="font-bold text-emerald-600 dark:text-emerald-400 block">
               {erpConfig?.redenomination?.is_active
                 ? `1 Coin = Rp${(erpConfig.redenomination.rate || 1000).toLocaleString()}`
-                : 'Tidak Aktif (1:1)'}
+                : "Tidak Aktif (1:1)"}
             </span>
           </div>
 
           <div className="p-2.5 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
-            <span className="text-[10px] text-slate-400 block">Request Timeout:</span>
+            <span className="text-[10px] text-slate-400 block">
+              Request Timeout:
+            </span>
             <span className="font-mono font-bold text-slate-700 dark:text-slate-200 block">
-              {erpConfig?.API_REQUEST_TIMEOUT_MS ? `${erpConfig.API_REQUEST_TIMEOUT_MS / 1000}s` : '30s'}
+              {erpConfig?.API_REQUEST_TIMEOUT_MS
+                ? `${erpConfig.API_REQUEST_TIMEOUT_MS / 1000}s`
+                : "30s"}
             </span>
           </div>
         </div>
@@ -348,7 +381,10 @@ export const EdcSettingsSection: React.FC = () => {
         <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 pt-1">
           <Info className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
           <span>
-            <b>Arsitektur Hybrid:</b> Konfigurasi EDC dan parameter Eiger Coin disinkronkan dari ERP Cloud, namun disimpan di SQLite lokal untuk memastikan kasir dapat memproses transaksi kartu/QRIS 100% offline tanpa hambatan.
+            <b>Arsitektur Hybrid:</b> Konfigurasi EDC dan parameter Store Coin
+            disinkronkan dari ERP Cloud, namun disimpan di SQLite lokal untuk
+            memastikan kasir dapat memproses transaksi kartu/QRIS 100% offline
+            tanpa hambatan.
           </span>
         </div>
       </div>
@@ -358,7 +394,9 @@ export const EdcSettingsSection: React.FC = () => {
         <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-xl text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
           <Activity className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           <span>
-            Aplikasi sedang berjalan di browser. Fitur test koneksi fisik & komunikasi ECR Serial/USB memerlukan runtime <strong>Electron Desktop POS</strong>.
+            Aplikasi sedang berjalan di browser. Fitur test koneksi fisik &
+            komunikasi ECR Serial/USB memerlukan runtime{" "}
+            <strong>Electron Desktop POS</strong>.
           </span>
         </div>
       )}
@@ -374,7 +412,9 @@ export const EdcSettingsSection: React.FC = () => {
               Belum Ada Mesin EDC Dikonfigurasi
             </h4>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1">
-              Tambahkan konfigurasi mesin EDC Ingenico atau klik "Sync dari ERP" untuk mengunduh master EDC yang telah didaftarkan di portal manajemen EAL.
+              Tambahkan konfigurasi mesin EDC Ingenico atau klik "Sync dari ERP"
+              untuk mengunduh master EDC yang telah didaftarkan di portal
+              manajemen EAL.
             </p>
           </div>
           <div className="flex items-center justify-center gap-2">
@@ -414,8 +454,8 @@ export const EdcSettingsSection: React.FC = () => {
               {configs.map((config) => {
                 const isTesting = testingId === config.id;
                 const isPushing = pushingId === config.id;
-                const isConnected = config.lastTestStatus === 'CONNECTED';
-                const isFailed = config.lastTestStatus === 'FAILED';
+                const isConnected = config.lastTestStatus === "CONNECTED";
+                const isFailed = config.lastTestStatus === "FAILED";
 
                 return (
                   <tr
@@ -440,14 +480,14 @@ export const EdcSettingsSection: React.FC = () => {
                     {/* Bank */}
                     <td className="py-3 px-3">
                       <span className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                        {config.bank || 'Danamon'}
+                        {config.bank || "Danamon"}
                       </span>
                     </td>
 
                     {/* Connection */}
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-600 dark:text-slate-400">
-                        {config.connectionType === 'TCP_IP' ? (
+                        {config.connectionType === "TCP_IP" ? (
                           <>
                             <Network className="w-3.5 h-3.5 text-blue-500 shrink-0" />
                             <span>{formatEdcConnectionLabel(config)}</span>
@@ -459,9 +499,10 @@ export const EdcSettingsSection: React.FC = () => {
                           </>
                         )}
                       </div>
-                      {config.connectionType === 'TCP_IP' && (
+                      {config.connectionType === "TCP_IP" && (
                         <span className="block text-[10px] text-slate-400 mt-0.5">
-                          Host {config.host || '-'} · PIS {config.ipPis || '-'} · {config.baudRate} baud
+                          Host {config.host || "-"} · PIS {config.ipPis || "-"}{" "}
+                          · {config.baudRate} baud
                         </span>
                       )}
                     </td>
@@ -469,7 +510,7 @@ export const EdcSettingsSection: React.FC = () => {
                     {/* Terminal ID */}
                     <td className="py-3 px-3">
                       <span className="font-mono text-slate-700 dark:text-slate-300">
-                        {config.terminalId || '-'}
+                        {config.terminalId || "-"}
                       </span>
                     </td>
 
@@ -486,14 +527,19 @@ export const EdcSettingsSection: React.FC = () => {
                           <span>Failed</span>
                         </div>
                       ) : (
-                        <span className="text-slate-400 text-[11px]">Belum dites</span>
+                        <span className="text-slate-400 text-[11px]">
+                          Belum dites
+                        </span>
                       )}
                       {config.lastTestedAt && (
                         <span className="block text-[10px] text-slate-400 mt-0.5">
-                          {new Date(config.lastTestedAt).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          {new Date(config.lastTestedAt).toLocaleTimeString(
+                            [],
+                            {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            },
+                          )}
                         </span>
                       )}
                     </td>
@@ -509,8 +555,10 @@ export const EdcSettingsSection: React.FC = () => {
                           title="Uji Koneksi & Handshake ke EDC"
                           className="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-semibold transition cursor-pointer disabled:opacity-50"
                         >
-                          <Zap className={`w-3.5 h-3.5 ${isTesting ? 'animate-bounce text-amber-500' : ''}`} />
-                          <span>{isTesting ? 'Testing...' : 'Test'}</span>
+                          <Zap
+                            className={`w-3.5 h-3.5 ${isTesting ? "animate-bounce text-amber-500" : ""}`}
+                          />
+                          <span>{isTesting ? "Testing..." : "Test"}</span>
                         </button>
 
                         {/* Push to Cloud Button */}
@@ -521,7 +569,9 @@ export const EdcSettingsSection: React.FC = () => {
                           title="Daftarkan / Push Konfigurasi ini ke ERP Cloud"
                           className="p-1.5 text-slate-400 hover:text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/40 rounded-lg transition cursor-pointer disabled:opacity-50"
                         >
-                          <CloudUpload className={`w-3.5 h-3.5 ${isPushing ? 'animate-spin text-sky-500' : ''}`} />
+                          <CloudUpload
+                            className={`w-3.5 h-3.5 ${isPushing ? "animate-spin text-sky-500" : ""}`}
+                          />
                         </button>
 
                         {/* Set Default */}
@@ -573,7 +623,8 @@ export const EdcSettingsSection: React.FC = () => {
               Hapus Konfigurasi Mesin EDC?
             </h4>
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              Apakah Anda yakin ingin menghapus konfigurasi EDC ini? Pengaturan ini akan dihapus dari database lokal.
+              Apakah Anda yakin ingin menghapus konfigurasi EDC ini? Pengaturan
+              ini akan dihapus dari database lokal.
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button

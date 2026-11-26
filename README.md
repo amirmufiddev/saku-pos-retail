@@ -1,6 +1,6 @@
-# EIGER Mart & Retail Management System 🛒⚡
+# Retail POS 🛒⚡
 
-> 🚀 A modern offline-first EIGER Mart & Retail Management System built with React, TypeScript, Tailwind CSS, Electron, and SQLite. Designed for supermarkets, grocery stores, and retail businesses.
+> 🚀 A modern offline-first Retail POS built with React, TypeScript, Tailwind CSS, Electron, and SQLite. Designed for supermarkets, grocery stores, and retail businesses.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev/)
@@ -15,51 +15,51 @@ A high-performance, **100% Offline-First Grocery POS, Inventory, and Billing Sys
 ## 🌐 Downloads
 
 - 🌍 **Official Website:** https://ppl-call-me-sk.web.app
-- 📦 **Latest GitHub Release:** https://github.com/PplCallMeSk-15/eiger-mart-retail/releases
+- 📦 **Latest GitHub Release:** https://github.com/PplCallMeSk-15/retail-pos/releases
 
 ---
 
 ## 🌟 Key Features
 
-* **⚡ Ultra-Fast Barcode POS Billing**: Sub-100ms USB hardware barcode scanner support (wedge detection), auto-focus guard, audio feedback, and camera scanner backup.
-* **📱 Dynamic UPI QR Payment Module**: Generates instant compliant UPI payment QR codes (`upi://pay`) with merchant VPA and exact invoice totals without external payment gateway fees.
-* **📦 Complete Inventory & Batch Control**: Track stock quantities, low-stock threshold alerts, cost prices, selling prices, wholesale rates, and expiration dates.
-* **🤖 AI-Powered Smart Reordering**: Integrated Google Gemini AI analysis for automated demand forecasting, deadstock warnings, and purchase order drafting.
-* **👥 Customer Ledger & Khata Dues**: Track customer credit accounts, transaction histories, and pending balance payments.
-* **🏢 Multi-Branch & Employee Security**: Multi-store location switching, staff attendance logs, and PIN-protected admin actions.
-* **🧾 Custom Barcode Label & Receipt Designer**: Built-in visual label designer and thermal print engine with custom shop headers and GST formatting.
-* **🛡️ Local SQLite Storage & Disaster Recovery**: Embedded client-side SQLite storage with one-click full database JSON export, import, and recycle bin recovery.
-* **💻 Desktop Electron Package**: Ready to package into a standalone offline Windows `.exe` installer or Linux AppImage.
+- **⚡ Ultra-Fast Barcode POS Billing**: Sub-100ms USB hardware barcode scanner support (wedge detection), auto-focus guard, audio feedback, and camera scanner backup.
+- **📱 Dynamic UPI QR Payment Module**: Generates instant compliant UPI payment QR codes (`upi://pay`) with merchant VPA and exact invoice totals without external payment gateway fees.
+- **📦 Complete Inventory & Batch Control**: Track stock quantities, low-stock threshold alerts, cost prices, selling prices, wholesale rates, and expiration dates.
+- **🤖 AI-Powered Smart Reordering**: Integrated Google Gemini AI analysis for automated demand forecasting, deadstock warnings, and purchase order drafting.
+- **👥 Customer Ledger & Khata Dues**: Track customer credit accounts, transaction histories, and pending balance payments.
+- **🏢 Multi-Branch & Employee Security**: Multi-store location switching, staff attendance logs, and PIN-protected admin actions.
+- **🧾 Custom Barcode Label & Receipt Designer**: Built-in visual label designer and thermal print engine with custom shop headers and GST formatting.
+- **🛡️ Local SQLite Storage & Disaster Recovery**: Embedded client-side SQLite storage with one-click full database JSON export, import, and recycle bin recovery.
+- **💻 Desktop Electron Package**: Ready to package into a standalone offline Windows `.exe` installer or Linux AppImage.
 
 ---
 
 ## 📸 Screenshots
 
-| Billing Terminal (POS) | Smart Inventory & AI Reorder |
-| :-: | :-: |
+|            Billing Terminal (POS)            |             Smart Inventory & AI Reorder             |
+| :------------------------------------------: | :--------------------------------------------------: |
 | ![POS Terminal](screenshots/pos-billing.png) | ![Inventory Intelligence](screenshots/inventory.png) |
 
-| Dynamic UPI QR Generator | Business Reports & Analytics |
-| :-: | :-: |
+|        Dynamic UPI QR Generator         |    Business Reports & Analytics     |
+| :-------------------------------------: | :---------------------------------: |
 | ![UPI Payments](screenshots/upi-qr.png) | ![Reports](screenshots/reports.png) |
 
 ---
 
 ## 🛠️ Tech Stack
 
-* **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide React Icons, Motion
-* **Barcode Engine**: `@zxing/browser`, `@zxing/library`, `JsBarcode`
-* **Desktop Runtime**: Electron 43, `electron-builder`
-* **Local Persistence**: Client-side SQLite & IndexedDB storage wrapper
-* **AI Integration**: `@google/genai` (Google Gemini API)
-* **Build System**: Vite 6, TypeScript 5.8
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide React Icons, Motion
+- **Barcode Engine**: `@zxing/browser`, `@zxing/library`, `JsBarcode`
+- **Desktop Runtime**: Electron 43, `electron-builder`
+- **Local Persistence**: Client-side SQLite & IndexedDB storage wrapper
+- **AI Integration**: `@google/genai` (Google Gemini API)
+- **Build System**: Vite 6, TypeScript 5.8
 
 ---
 
 ## 📁 Project Folder Structure
 
 ```
-eiger-mart-retail/
+retail-pos/
 ├── assets/                     # Public static assets & icons
 ├── docs/                       # Project documentation
 │   ├── API.md                  # Internal API reference
@@ -97,10 +97,10 @@ eiger-mart-retail/
 
 ## 📋 System Requirements
 
-* **Node.js**: v18.0.0 or higher
-* **npm**: v9.0.0 or higher (or `pnpm` / `bun`)
-* **OS**: Windows 10/11, macOS, or Linux
-* **Hardware**: Any USB Barcode Scanner (HID Keyboard Wedge Mode) or Standard Webcam
+- **Node.js**: v18.0.0 or higher
+- **npm**: v9.0.0 or higher (or `pnpm` / `bun`)
+- **OS**: Windows 10/11, macOS, or Linux
+- **Hardware**: Any USB Barcode Scanner (HID Keyboard Wedge Mode) or Standard Webcam
 
 ---
 
@@ -127,12 +127,14 @@ APP_URL=http://localhost:3000
 ## 🚀 Installation & Quick Start
 
 1. **Clone the Repository**:
+
    ```bash
-   git clone https://github.com/PplCallMeSk-15/eiger-mart-retail.git
-   cd eiger-mart-retail
+   git clone https://github.com/PplCallMeSk-15/retail-pos.git
+   cd retail-pos
    ```
 
 2. **Install Dependencies**:
+
    ```bash
    npm install
    ```
@@ -148,17 +150,21 @@ APP_URL=http://localhost:3000
 ## 🛠️ Build Commands
 
 ### Web Build
+
 ```bash
 npm run build
 ```
+
 Generates production-ready static web bundle in `dist/`.
 
 ### Preview Local Build
+
 ```bash
 npm run preview
 ```
 
 ### Type Check & Linting
+
 ```bash
 npm run lint
 ```
@@ -170,11 +176,13 @@ npm run lint
 To package this application as a native, standalone offline Windows `.exe` installer:
 
 1. **Install Electron Builder** (included in devDependencies):
+
    ```bash
    npm install --save-dev electron electron-builder
    ```
 
 2. **Launch Electron Dev Mode**:
+
    ```bash
    npm run electron:dev
    ```
@@ -185,14 +193,15 @@ To package this application as a native, standalone offline Windows `.exe` insta
    ```
 
 The output executable will be placed in `release/`:
-* `EIGER Mart & Retail Software Setup.exe`
+
+- `Retail POS Setup.exe`
 
 ---
 
 ## ⚠️ Known Limitations
 
-* **Single Device Local Storage by Default**: Data is saved directly inside the browser's local SQLite/IndexedDB engine. For multi-terminal synchronization, export and sync database backups periodically.
-* **Thermal Printing**: Web browser security requires confirming the system print dialog unless running inside the native Electron desktop container with silent printing flags enabled.
+- **Single Device Local Storage by Default**: Data is saved directly inside the browser's local SQLite/IndexedDB engine. For multi-terminal synchronization, export and sync database backups periodically.
+- **Thermal Printing**: Web browser security requires confirming the system print dialog unless running inside the native Electron desktop container with silent printing flags enabled.
 
 ---
 
@@ -214,6 +223,7 @@ Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more details
 ## 🤝 Contribution Guide
 
 Contributions are welcome!
+
 1. Fork the Project
 2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
 3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
@@ -224,18 +234,18 @@ Contributions are welcome!
 
 ## 💬 Support & Contact
 
-For questions or issues, please open a GitHub Issue or reach out via [hendra.darisman@eigeradventureland.com](mailto:hendra.darisman@eigeradventureland.com).
+For questions or issues, please open a GitHub Issue or reach out via [support@example.com](mailto:support@example.com).
 
 ---
 
 ## 👤 Author
 
-**Eiger Adventureland**
+**Retail POS**
 
-- GitHub: https://github.com/Eiger-Adventure-Land
+- GitHub: https://github.com/amirmufiddev/retail-pos
 
 ---
 
 ## ⚠️ Disclaimer
 
-*This software is provided "as is" without warranty of any kind. Users are responsible for ensuring compliance with local taxation laws, GST reporting, and merchant UPI payment guidelines.*
+_This software is provided "as is" without warranty of any kind. Users are responsible for ensuring compliance with local taxation laws, GST reporting, and merchant UPI payment guidelines._

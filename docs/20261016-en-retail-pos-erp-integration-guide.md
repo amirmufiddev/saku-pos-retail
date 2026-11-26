@@ -2,11 +2,12 @@
 
 **Audience:** tim FE en-retail-pos, QA, integrator API  
 **Backend:** eal-erp + eal-rbac-api (SSO)  
-**Dokumen terkait:**  
-- Preview arsitektur + **matriks sync fitur**: [`../previews/20261015-en-retail-pos-erp-api-integration-preview.html`](../previews/20261015-en-retail-pos-erp-api-integration-preview.html) (tab **Status Sync**)  
-- Postman: [`../postman/en-retail-pos-erp.postman_collection.json`](../postman/en-retail-pos-erp.postman_collection.json)  
-- Environment dev: [`../postman/en-retail-pos-erp-dev.postman_environment.json`](../postman/en-retail-pos-erp-dev.postman_environment.json)  
-- SSO Postman: [`../postman/POSTMAN-SSO-AUTH-SETUP.md`](../postman/POSTMAN-SSO-AUTH-SETUP.md)  
+**Dokumen terkait:**
+
+- Preview arsitektur + **matriks sync fitur**: [`../previews/20261015-en-retail-pos-erp-api-integration-preview.html`](../previews/20261015-en-retail-pos-erp-api-integration-preview.html) (tab **Status Sync**)
+- Postman: [`../postman/en-retail-pos-erp.postman_collection.json`](../postman/en-retail-pos-erp.postman_collection.json)
+- Environment dev: [`../postman/en-retail-pos-erp-dev.postman_environment.json`](../postman/en-retail-pos-erp-dev.postman_environment.json)
+- SSO Postman: [`../postman/POSTMAN-SSO-AUTH-SETUP.md`](../postman/POSTMAN-SSO-AUTH-SETUP.md)
 - Referensi implementasi login PIN (Electron): `eal-pos/electron/main/index.ts` (`start-sso-pin-login`)
 
 > **Catatan:** Repo ini mendokumentasikan kontrak dan alur. Patch kode `en-retail-pos` dilakukan tim FE; baseline saat ini masih **PIN 4 digit lokal SQLite** (`PinLockModal`) dan checkout wristband **tanpa** `POST /pos-sales` terlebih dahulu — lihat §10 gap wajib diperbaiki.
@@ -17,15 +18,15 @@
 
 Menghubungkan terminal **en-retail-pos** ke **eal-erp** sebagai source of truth untuk:
 
-| Domain | ERP | Auth disarankan |
-|--------|-----|-----------------|
-| Login kasir | SSO PIN → JWT ERP | SSO (main/Electron) + Bearer |
-| Katalog & harga retail | `GET /products/all-type` | Eagle **atau** JWT |
-| Stok tampilan POS | `products.stock`, `product-stock` | JWT (opsional Eagle jika endpoint publik tenant) |
-| Gudang / SOH | `inventory-warehouse/*` | JWT |
-| Transaksi | `POST /pos-sales` → `payment-by-trx` | **Eagle** (tenant headers) |
-| Wristband / Eiger Coin | `wristbands/*`, redenom config | Eagle |
-| Shift & laporan | `cashier-shifts`, `report/pos/*` | JWT |
+| Domain                 | ERP                                  | Auth disarankan                                  |
+| ---------------------- | ------------------------------------ | ------------------------------------------------ |
+| Login kasir            | SSO PIN → JWT ERP                    | SSO (main/Electron) + Bearer                     |
+| Katalog & harga retail | `GET /products/all-type`             | Eagle **atau** JWT                               |
+| Stok tampilan POS      | `products.stock`, `product-stock`    | JWT (opsional Eagle jika endpoint publik tenant) |
+| Gudang / SOH           | `inventory-warehouse/*`              | JWT                                              |
+| Transaksi              | `POST /pos-sales` → `payment-by-trx` | **Eagle** (tenant headers)                       |
+| Wristband / Store Coin   | `wristbands/*`, redenom config       | Eagle                                            |
+| Shift & laporan        | `cashier-shifts`, `report/pos/*`     | JWT                                              |
 
 Envelope standar ERP: `{ "statusCode", "message", "data", "meta?" }`. Field JSON API **snake_case**; mapper FE → camelCase di layer service/hook.
 
@@ -37,78 +38,78 @@ Envelope standar ERP: `{ "statusCode", "message", "data", "meta?" }`. Field JSON
 
 Salin dari `en-retail-pos/.env.example` dan tambahkan:
 
-| Variabel | Wajib | Keterangan |
-|----------|-------|------------|
-| `VITE_API_URL` | Ya | Base ERP, contoh `https://api-erp-dev.eigeradventureland.dev/api` |
-| `VITE_EAL_APP_NAME` | Ya (Eagle) | Tenant, contoh `EALxEIGERMART` |
-| `VITE_EAL_API_KEY` | Ya | Pertahankan karakter `$` jika ada |
-| `VITE_EAL_APP_KEY` | Ya | App key tenant |
-| `VITE_EIGER_COIN_PAYMENT_METHOD_ID` | Opsional | UUID atau key metode bayar, default `wristband` |
-| `VITE_OUTLET_ID` | Disarankan | UUID outlet terminal (fallback jika SSO tidak mengembalikan outlet) |
-| `VITE_SALES_CHANNEL` | Disarankan | Default `retail` |
-| `VITE_API_URL_SSO` | Ya (login SSO) | Base SSO **tanpa** `/api` di akhir path fetch — lihat §3.2 (eal-pos: host + `/api/direct-auth/...`) |
+| Variabel                          | Wajib          | Keterangan                                                                                          |
+| --------------------------------- | -------------- | --------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`                    | Ya             | Base ERP, contoh `https://api.example.com/api`                                     |
+| `VITE_EAL_APP_NAME`               | Ya (Eagle)     | Tenant, contoh `RETAILPOS`                                                                        |
+| `VITE_EAL_API_KEY`                | Ya             | Pertahankan karakter `$` jika ada                                                                   |
+| `VITE_EAL_APP_KEY`                | Ya             | App key tenant                                                                                      |
+| `VITE_STORE_COIN_PAYMENT_METHOD_ID` | Opsional       | UUID atau key metode bayar, default `wristband`                                                     |
+| `VITE_OUTLET_ID`                  | Disarankan     | UUID outlet terminal (fallback jika SSO tidak mengembalikan outlet)                                 |
+| `VITE_SALES_CHANNEL`              | Disarankan     | Default `retail`                                                                                    |
+| `VITE_API_URL_SSO`                | Ya (login SSO) | Base SSO **tanpa** `/api` di akhir path fetch — lihat §3.2 (eal-pos: host + `/api/direct-auth/...`) |
 
-Referensi header tenant: `en-retail-pos/src/services/eigerCoinApi.service.ts`.
+Referensi header tenant: `en-retail-pos/src/services/AppCoinApi.service.ts`.
 
 ### 2.2 Main process (Electron) — rahasia OAuth
 
 **Jangan** taruh `OAUTH_CLIENT_SECRET` di Vite/renderer. Pola eal-pos:
 
-| Variabel (main) | Keterangan |
-|-----------------|------------|
-| `OAUTH_CLIENT_ID` | OAuth app SSO untuk app retail (sama dengan Postman `oauth_client_id`) |
-| `OAUTH_CLIENT_SECRET` | Plain secret dari SSO Apps |
-| `ERP_API_URL` | Sama dengan `VITE_API_URL` (tanpa trailing slash opsional) |
-| `ERP_SSO_EXCHANGE_PATH` | Default `/api/auth/sso/exchange` |
-| `VITE_API_URL_SSO` | Host SSO untuk `POST .../api/direct-auth/sign-in/pin` |
+| Variabel (main)         | Keterangan                                                             |
+| ----------------------- | ---------------------------------------------------------------------- |
+| `OAUTH_CLIENT_ID`       | OAuth app SSO untuk app retail (sama dengan Postman `oauth_client_id`) |
+| `OAUTH_CLIENT_SECRET`   | Plain secret dari SSO Apps                                             |
+| `ERP_API_URL`           | Sama dengan `VITE_API_URL` (tanpa trailing slash opsional)             |
+| `ERP_SSO_EXCHANGE_PATH` | Default `/api/auth/sso/exchange`                                       |
+| `VITE_API_URL_SSO`      | Host SSO untuk `POST .../api/direct-auth/sign-in/pin`                  |
 
 Prasyarat infra: `client_id` retail terdaftar di **ALLOWED_SSO_CLIENT_IDS** di eal-erp; user kasir punya PIN di SSO dan role/permission POS (mis. `pos:cashier`).
 
-### 2.3 OAuth SSO — Eiger Mart **DEV** (en-retail-pos)
+### 2.3 OAuth SSO — Retail POS **DEV** (en-retail-pos)
 
 Credentials aplikasi OAuth di **eal-rbac-api** untuk terminal mart dev. Secret **hanya** di Electron main / Postman environment — jangan commit ke `.env` publik atau log.
 
-| Item | Nilai |
-|------|--------|
-| **Nama app** | Eiger Mart dev (en-retail-pos) |
-| **SSO base** | `https://sso-api-erp.eigeradventureland.dev/api` |
-| **`OAUTH_CLIENT_ID` / `oauth_client_id`** | `lcBJzhWscSFYAJgezFehNBzWeuSklVLD` |
-| **`OAUTH_CLIENT_SECRET` / `oauth_client_secret`** | `xHcPeJFImnTWKMNoYKnVgCGKQapyDrjg` |
-| **Exchange ERP** | `POST {VITE_API_URL}/auth/sso/exchange?client_id=lcBJzhWscSFYAJgezFehNBzWeuSklVLD` |
+| Item                                              | Nilai                                                                              |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Nama app**                                      | Retail POS dev (en-retail-pos)                                                       |
+| **SSO base**                                      | `https://api.example.com/api`                                     |
+| **`OAUTH_CLIENT_ID` / `oauth_client_id`**         | `lcBJzhWscSFYAJgezFehNBzWeuSklVLD`                                                 |
+| **`OAUTH_CLIENT_SECRET` / `oauth_client_secret`** | `xHcPeJFImnTWKMNoYKnVgCGKQapyDrjg`                                                 |
+| **Exchange ERP**                                  | `POST {VITE_API_URL}/auth/sso/exchange?client_id=lcBJzhWscSFYAJgezFehNBzWeuSklVLD` |
 
 Sudah prefilled di [`en-retail-pos-erp-dev.postman_environment.json`](../postman/en-retail-pos-erp-dev.postman_environment.json). Production/Eagle memakai OAuth app terpisah — jangan reuse secret dev di prod.
 
-### 2.4 Tenant Eagle — Eiger Mart **DEV** (checkout / wristband)
+### 2.4 Tenant Eagle — Retail POS **DEV** (checkout / wristband)
 
 Header integrasi tenant untuk `POST /pos-sales`, `payment-by-trx`, `wristbands/*`, dan sebagian GET katalog. Map ke env Vite / Postman:
 
-| Header HTTP | Env / Postman | Nilai dev |
-|-------------|---------------|-----------|
-| `app-name` | `VITE_EAL_APP_NAME` / `app_name` | `EALxEIGERMART` |
-| `api-key` | `VITE_EAL_API_KEY` / `api_key` | `$2b$10$6sSMCbkyed7ZEllNeD2gR.` |
-| `app-key` | `VITE_EAL_APP_KEY` / `app_key` | `c40a01b7-9940-4e55-b230-e45ef48dd59c` |
+| Header HTTP | Env / Postman                    | Nilai dev                              |
+| ----------- | -------------------------------- | -------------------------------------- |
+| `app-name`  | `VITE_EAL_APP_NAME` / `app_name` | `RETAILPOS`                          |
+| `api-key`   | `VITE_EAL_API_KEY` / `api_key`   | `$2b$10$6sSMCbkyed7ZEllNeD2gR.`        |
+| `app-key`   | `VITE_EAL_APP_KEY` / `app_key`   | `c40a01b7-9940-4e55-b230-e45ef48dd59c` |
 
 **Penting:** `api-key` mengandung `$` — di `.env` jangan di-quote salah; di Postman paste apa adanya. Prefilled di environment Postman dev.
 
-### 2.5 User SSO dev — karyawan Eiger Mart (PIN login)
+### 2.5 User SSO dev — karyawan Retail POS (PIN login)
 
 Di-import dari backup mart ke **`dev-eal-sso.users`** (2026-10-16) via `docs/scripts/mart-employees-import-sso.py`. PIN backup 4 digit di-pad menjadi **6 digit** untuk `POST …/direct-auth/sign-in/pin`. **Belum ada role** (`user_companies` kosong) — assign permission POS di Admin RBAC sebelum exchange ERP / operasi JWT penuh.
 
-| Nama | Legacy ID | Role (backup lokal) | SSO PIN | Email SSO (dev) | NIK |
-|------|-----------|---------------------|---------|-----------------|-----|
-| EIGER Nature | EMP-01 | Owner | `001234` | `eiger.mart.emp01.001234@dev.eigeradventureland.local` | — |
-| Kavitha S (Head Cashier) | EMP-02 | Cashier | `001111` | `eiger.mart.emp02.001111@dev.eigeradventureland.local` | — |
-| Ramesh Gowda (Stock Manager) | EMP-03 | Inventory Staff | `002222` | `eiger.mart.emp03.002222@dev.eigeradventureland.local` | — |
-| Rahayu | EMP-04 | Cashier | `003201` | `eiger.mart.emp04.003201@dev.eigeradventureland.local` | — |
-| EIGER Nature Admin | EMP-01 | Owner | `007788` | `eiger.mart.emp01.007788@dev.eigeradventureland.local` | — |
-| Jaka Saputra | EMP-02 | Manager | `001702` | `eiger.mart.emp02.001702@dev.eigeradventureland.local` | 260572 |
-| Siti Rahayu | EMP-03 | Cashier | `001122` | `eiger.mart.emp03.001122@dev.eigeradventureland.local` | 260717 |
-| Adinda Delia Putri | EMP-04 | Cashier | `001123` | `eiger.mart.emp04.001123@dev.eigeradventureland.local` | — |
-| Siti Nandita Febriani | EMP-05 | Cashier | `001124` | `eiger.mart.emp05.001124@dev.eigeradventureland.local` | — |
-| Sismelati Kartika | EMP-06 | Cashier | `001125` | `eiger.mart.emp06.001125@dev.eigeradventureland.local` | 261120 |
-| Syalkha Raihan Ramadhan | EMP-07 | Cashier | `001126` | `eiger.mart.emp07.001126@dev.eigeradventureland.local` | 260679 |
-| Muhammad Maulana | EMP-08 | Inventory Staff | `001127` | `eiger.mart.emp08.001127@dev.eigeradventureland.local` | — |
-| Fathin Abdurrahim | EMP-09 | Cashier | `001128` | `eiger.mart.emp09.001128@dev.eigeradventureland.local` | — |
+| Nama                         | Legacy ID | Role (backup lokal) | SSO PIN  | Email SSO (dev)                                    | NIK    |
+| ---------------------------- | --------- | ------------------- | -------- | -------------------------------------------------- | ------ |
+| Admin Toko                   | EMP-01    | Owner               | `001234` | `retail.emp01.001234@example.local` | —      |
+| Kavitha S (Head Cashier)     | EMP-02    | Cashier             | `001111` | `retail.emp02.001111@example.local` | —      |
+| Ramesh Gowda (Stock Manager) | EMP-03    | Inventory Staff     | `002222` | `retail.emp03.002222@example.local` | —      |
+| Rahayu                       | EMP-04    | Cashier             | `003201` | `retail.emp04.003201@example.local` | —      |
+| Admin Toko             | EMP-01    | Owner               | `007788` | `retail.emp01.007788@example.local` | —      |
+| Jaka Saputra                 | EMP-02    | Manager             | `001702` | `retail.emp02.001702@example.local` | 260572 |
+| Siti Rahayu                  | EMP-03    | Cashier             | `001122` | `retail.emp03.001122@example.local` | 260717 |
+| Adinda Delia Putri           | EMP-04    | Cashier             | `001123` | `retail.emp04.001123@example.local` | —      |
+| Siti Nandita Febriani        | EMP-05    | Cashier             | `001124` | `retail.emp05.001124@example.local` | —      |
+| Sismelati Kartika            | EMP-06    | Cashier             | `001125` | `retail.emp06.001125@example.local` | 261120 |
+| Syalkha Raihan Ramadhan      | EMP-07    | Cashier             | `001126` | `retail.emp07.001126@example.local` | 260679 |
+| Muhammad Maulana             | EMP-08    | Inventory Staff     | `001127` | `retail.emp08.001127@example.local` | —      |
+| Fathin Abdurrahim            | EMP-09    | Cashier             | `001128` | `retail.emp09.001128@example.local` | —      |
 
 **Uji Postman:** folder Auth → A1 PIN sign-in — body `{ "pin": "007788" }` + header `x-client-id` / `x-client-secret` dari §2.3.
 
@@ -120,10 +121,10 @@ Di-import dari backup mart ke **`dev-eal-sso.users`** (2026-10-16) via `docs/scr
 
 ### 3.1 Dua mode HTTP
 
-| Mode | Header | Dipakai untuk |
-|------|--------|----------------|
+| Mode               | Header                                                             | Dipakai untuk                                                   |
+| ------------------ | ------------------------------------------------------------------ | --------------------------------------------------------------- |
 | **Eagle / tenant** | `app-name`, `api-key`, `app-key`, `Content-Type: application/json` | Checkout, wristband, beberapa GET katalog (selaras FE existing) |
-| **JWT kasir** | `Authorization: Bearer {erp_jwt}` | Products admin, inventory gudang, shift, laporan |
+| **JWT kasir**      | `Authorization: Bearer {erp_jwt}`                                  | Products admin, inventory gudang, shift, laporan                |
 
 Checkout retail **tetap Eagle** meskipun kasir sudah login JWT — kecuali tim memutuskan unify ke JWT dan backend mengizinkan guard yang sama (saat ini integrasi mart mengikuti pola Eagle untuk `pos-sales`).
 
@@ -157,13 +158,13 @@ sequenceDiagram
 **Langkah 1 — SSO PIN**
 
 - **URL:** `POST {sso_host}/api/direct-auth/sign-in/pin`  
-  Contoh dev: `https://sso-api-erp.eigeradventureland.dev/api/direct-auth/sign-in/pin`
+  Contoh dev: `https://api.example.com/api/direct-auth/sign-in/pin`
 - **Headers:**
 
-| Header | Nilai |
-|--------|--------|
-| `Content-Type` | `application/json` |
-| `x-client-id` | `{OAUTH_CLIENT_ID}` |
+| Header            | Nilai                   |
+| ----------------- | ----------------------- |
+| `Content-Type`    | `application/json`      |
+| `x-client-id`     | `{OAUTH_CLIENT_ID}`     |
 | `x-client-secret` | `{OAUTH_CLIENT_SECRET}` |
 
 - **Body:**
@@ -172,7 +173,7 @@ sequenceDiagram
 { "pin": "007788" }
 ```
 
-(PIN dev contoh: EIGER Nature Admin — daftar lengkap §2.5.)
+(PIN dev contoh: Admin Toko — daftar lengkap §2.5.)
 
 - **Response 200 (OAuth2):** gunakan field **`access_token`** (bukan `token` session Better Auth).
 
@@ -203,7 +204,7 @@ sequenceDiagram
   "access_token": "eyJ…",
   "user": {
     "id": "uuid",
-    "name": "Kasir Mart",
+    "name": "Kasir Retail",
     "email": "kasir@…",
     "roles": [
       {
@@ -234,7 +235,9 @@ Simpan **`access_token`** sebagai JWT ERP untuk request §5.2–5.4. Decode expi
 ```json
 {
   "permissions": ["pos:cashier", "pos:…"],
-  "outlets": [{ "id": "9b11c5fd-53ec-4a01-a558-205364f9fba3", "name": "EIGER Mart" }]
+  "outlets": [
+    { "id": "9b11c5fd-53ec-4a01-a558-205364f9fba3", "name": "Retail POS" }
+  ]
 }
 ```
 
@@ -248,12 +251,12 @@ Aturan outlet (sama eal-pos main):
 
 ### 3.3 Penyimpanan session FE
 
-| Data | Where | Keterangan |
-|------|--------|------------|
-| ERP JWT | secure storage / encrypted local | Header Bearer |
-| SSO OAuth token | main process only | Refresh / user-context |
-| `user`, `permissions`, `outlet_id` | Zustand atau SQLite session | Ganti `setCurrentUser` lokal |
-| Eagle keys | `.env` / config | Tetap untuk checkout |
+| Data                               | Where                            | Keterangan                   |
+| ---------------------------------- | -------------------------------- | ---------------------------- |
+| ERP JWT                            | secure storage / encrypted local | Header Bearer                |
+| SSO OAuth token                    | main process only                | Refresh / user-context       |
+| `user`, `permissions`, `outlet_id` | Zustand atau SQLite session      | Ganti `setCurrentUser` lokal |
+| Eagle keys                         | `.env` / config                  | Tetap untuk checkout         |
 
 **401 JWT:** interceptor logout + tampilkan login PIN (jangan campur dengan 401 Eagle checkout).
 
@@ -287,23 +290,23 @@ Base: `{{base_url}}` = `VITE_API_URL`. Semua contoh body **snake_case**.
 ```json
 {
   "statusCode": 400,
-  "message": "Validation failed" ,
+  "message": "Validation failed",
   "data": null
 }
 ```
 
- atau array pesan validasi di `message`. Tampilkan `message` ke kasir; log detail di main/logger.
+atau array pesan validasi di `message`. Tampilkan `message` ke kasir; log detail di main/logger.
 
 ---
 
 ### 5.1 Auth (SSO + ERP)
 
-| Step | Method | Path | Auth |
-|------|--------|------|------|
-| PIN login | POST | `{sso}/api/direct-auth/sign-in/pin` | x-client-id/secret |
-| Email login | POST | `{sso}/api/direct-auth/sign-in` | x-client-id/secret |
-| ERP exchange | POST | `/auth/sso/exchange?client_id=` | Bearer OAuth |
-| User context | GET | `{sso}/api/auth/oauth2/user-context` | Bearer OAuth |
+| Step         | Method | Path                                 | Auth               |
+| ------------ | ------ | ------------------------------------ | ------------------ |
+| PIN login    | POST   | `{sso}/api/direct-auth/sign-in/pin`  | x-client-id/secret |
+| Email login  | POST   | `{sso}/api/direct-auth/sign-in`      | x-client-id/secret |
+| ERP exchange | POST   | `/auth/sso/exchange?client_id=`      | Bearer OAuth       |
+| User context | GET    | `{sso}/api/auth/oauth2/user-context` | Bearer OAuth       |
 
 (Lihat §3.2 untuk body/response.)
 
@@ -322,21 +325,21 @@ Base: `{{base_url}}` = `VITE_API_URL`. Semua contoh body **snake_case**.
   "redenomination": {
     "enabled": true,
     "rate": 1000,
-    "label": "Eiger Coin"
+    "label": "Store Coin"
   }
 }
 ```
 
-FE: `EigerCoinApiService.getConfig()` — map ke `RedenominationConfig`.
+FE: `AppCoinApiService.getConfig()` — map ke `RedenominationConfig`.
 
 #### GET `/products/all-type`
 
 **Query:**
 
-| Param | Wajib | Contoh |
-|-------|-------|--------|
-| `outlet_id` | Ya | UUID outlet |
-| `sales_channel` | Ya (retail) | `retail` |
+| Param           | Wajib       | Contoh      |
+| --------------- | ----------- | ----------- |
+| `outlet_id`     | Ya          | UUID outlet |
+| `sales_channel` | Ya (retail) | `retail`    |
 
 **Headers:** Eagle (existing) atau Bearer JWT.
 
@@ -346,7 +349,7 @@ FE: `EigerCoinApiService.getConfig()` — map ke `RedenominationConfig`.
 
 **Query:** `outlet_id`, `usable_in=retail`, `limit=50`
 
-**Response:** list metode bayar; wristband/Eiger Coin: `payment_method_id` = env `VITE_EIGER_COIN_PAYMENT_METHOD_ID` atau key `wristband`.
+**Response:** list metode bayar; wristband/Store Coin: `payment_method_id` = env `VITE_STORE_COIN_PAYMENT_METHOD_ID` atau key `wristband`.
 
 ---
 
@@ -443,9 +446,7 @@ Terminal retail biasanya **read-only** SOH; adjust untuk supervisor dengan permi
 
 ```json
 {
-  "items": [
-    { "product_id": "uuid-erp", "quantity": 2, "notes": null }
-  ],
+  "items": [{ "product_id": "uuid-erp", "quantity": 2, "notes": null }],
   "status": "unpaid",
   "outlet_id": "9b11c5fd-53ec-4a01-a558-205364f9fba3",
   "customer_name": "Walk-in",
@@ -485,11 +486,11 @@ Simpan `trx_code` — **jangan** buat `EM-{timestamp}` lokal untuk payment ERP.
 }
 ```
 
-| Field | Keterangan |
-|-------|------------|
-| `amount_paid` | Untuk wristband: **coin** (setelah redenom), bukan rupiah |
-| `enrypted_key` | Typo historis API — jangan rename di FE |
-| `payment_method_id` | Key atau UUID dari `/payment-methods` |
+| Field               | Keterangan                                                |
+| ------------------- | --------------------------------------------------------- |
+| `amount_paid`       | Untuk wristband: **coin** (setelah redenom), bukan rupiah |
+| `enrypted_key`      | Typo historis API — jangan rename di FE                   |
+| `payment_method_id` | Key atau UUID dari `/payment-methods`                     |
 
 **Response `data` (contoh):**
 
@@ -506,6 +507,7 @@ Ulangi request dengan **Idempotency-Key sama** → tidak double charge.
 #### GET `/pos-sales?page&limit&outlet_id&status`
 
 Mengambil riwayat transaksi penjualan terpaginasi dari ERP Cloud:
+
 - Query parameters: `page`, `limit` (atau `lengthPage`), `outlet_id`, `status` (`paid`, `unpaid`, `cancelled`), `search`.
 - Diintegrasikan di `SalesHistoryView` dengan automatic fallback ke local SQLite database (`sqliteDB.cacheErpSales`).
 
@@ -533,7 +535,7 @@ Status gateway / payment row.
 { "nfc_code": "UID", "enrypted_key": "…" }
 ```
 
-**Response (setelah unwrap `data`):** `remaining_balance`, `remaining_bonus`, `member` (`id`, `name`), dll. Map ke `WristbandAccount` di `eigerCoinApi.service.ts`.
+**Response (setelah unwrap `data`):** `remaining_balance`, `remaining_bonus`, `member` (`id`, `name`), dll. Map ke `WristbandAccount` di `AppCoinApi.service.ts`.
 
 #### PUT `/wristbands/{nfc_code}/topup/balance`
 
@@ -554,16 +556,18 @@ Status gateway / payment row.
 Siklus lengkap shift kasir telah terintegrasi di `ShiftApiService` (`src/services/shiftApi.service.ts`) dan UI `CashRegisterView` (`src/components/CashRegisterView.tsx`):
 
 #### 1. GET `/cashier-shifts/active`
+
 - **Query:** `?outletId={outletId}` (dengan fallback `GET /cashier-shifts/open/:cashierId`)
 - **Fungsi:** Memeriksa shift terbuka kasir di ERP saat login PIN dan saat membuka `CashRegisterView`.
 - **Response:** Data shift aktif (`status: "open"`), ID UUID shift, opening balance, dan waktu buka.
 
 #### 2. POST `/cashier-shifts`
+
 - **Body:**
   ```json
   {
     "outlet_id": "9b11c5fd-53ec-4a01-a558-205364f9fba3",
-    "outlet_name": "EIGER Mart",
+    "outlet_name": "Retail POS",
     "opening_balance": 200000,
     "notes": "Open Shift Kasir POS"
   }
@@ -571,6 +575,7 @@ Siklus lengkap shift kasir telah terintegrasi di `ShiftApiService` (`src/service
 - **Fungsi:** Membuka shift baru di server ERP dan menduplikasi statusnya ke drawer lokal SQLite.
 
 #### 3. PUT `/cashier-shifts/close/by-cashier`
+
 - **Body:**
   ```json
   {
@@ -581,10 +586,12 @@ Siklus lengkap shift kasir telah terintegrasi di `ShiftApiService` (`src/service
 - **Fungsi:** Menutup shift aktif kasir yang sedang login di server ERP, mencatat nominal uang fisik akhir, dan menghapus sesi shift aktif dari storage kasir.
 
 #### 4. GET `/cashier-shifts/cashier/:cashierId`
+
 - **Query:** `?page=1&lengthPage=30&outletId={outletId}`
-- **Fungsi:** Menampilkan riwayat daftar shift kasir dari server ERP di tab *Server ERP* pada `CashRegisterView`.
+- **Fungsi:** Menampilkan riwayat daftar shift kasir dari server ERP di tab _Server ERP_ pada `CashRegisterView`.
 
 #### 5. GET `/report/pos/daily-cashier`
+
 - **Query:** `outlet_id`
 - **Fungsi:** Laporan ringkasan kas harian per outlet kasir.
 
@@ -625,40 +632,40 @@ mappers/erp-product.mapper.ts
 4. Urutan uji mart dev: **0 Auth → 2 Products → 3 Inventory → 4 Checkout → 5 Wristband**.
 5. Detail SSO: [`POSTMAN-SSO-AUTH-SETUP.md`](../postman/POSTMAN-SSO-AUTH-SETUP.md).
 
-| Folder | Auth | Isi |
-|--------|------|-----|
-| **0. Auth** | SSO | Email atau PIN → `access_token` JWT ERP |
-| **1. Config & Katalog** | Eagle | config, all-type, payment-methods |
-| **2. Products** | JWT | list, detail, product-stock, assign outlets |
-| **3. Inventory gudang** | JWT | warehouses, SOH, adjust, ledger |
-| **4. Retail checkout** | Eagle | create sale → payment → inquiry |
-| **5. Wristband** | Eagle | balance, top-up |
-| **6. Shift & Laporan** | JWT | active shift, daily cashier |
+| Folder                  | Auth  | Isi                                         |
+| ----------------------- | ----- | ------------------------------------------- |
+| **0. Auth**             | SSO   | Email atau PIN → `access_token` JWT ERP     |
+| **1. Config & Katalog** | Eagle | config, all-type, payment-methods           |
+| **2. Products**         | JWT   | list, detail, product-stock, assign outlets |
+| **3. Inventory gudang** | JWT   | warehouses, SOH, adjust, ledger             |
+| **4. Retail checkout**  | Eagle | create sale → payment → inquiry             |
+| **5. Wristband**        | Eagle | balance, top-up                             |
+| **6. Shift & Laporan**  | JWT   | active shift, daily cashier                 |
 
 ---
 
 ## 8. Verifikasi manual (QA)
 
-- [ ] PIN SSO 6 digit → JWT ERP tersimpan; outlet mart benar  
-- [ ] `GET all-type` → produk punya UUID ERP; stok masuk akal  
-- [ ] Postman / FE: **create sale** → `trx_code` ERP  
-- [ ] Payment wristband → `data.sale.status` = `paid`; saldo coin turun  
-- [ ] Idempotency payment: key sama tidak double-charge  
-- [ ] (Opsional) SOH gudang selaras `products.stock` setelah adjust  
-- [ ] 401 JWT → kembali ke layar login PIN  
+- [ ] PIN SSO 6 digit → JWT ERP tersimpan; outlet mart benar
+- [ ] `GET all-type` → produk punya UUID ERP; stok masuk akal
+- [ ] Postman / FE: **create sale** → `trx_code` ERP
+- [ ] Payment wristband → `data.sale.status` = `paid`; saldo coin turun
+- [ ] Idempotency payment: key sama tidak double-charge
+- [ ] (Opsional) SOH gudang selaras `products.stock` setelah adjust
+- [ ] 401 JWT → kembali ke layar login PIN
 
 ---
 
 ## 9. Referensi kode ERP
 
-| Area | Path eal-erp |
-|------|----------------|
-| SSO exchange | `src/auth/controller/sso-exchange.controller.ts` |
-| Create sale DTO | `src/pos/dto/create-pos-sale.dto.ts` |
-| Payment DTO | `src/pos/dto/payment-pos-sale.dto.ts` |
-| POS controller | `src/pos/controller/pos.controller.ts` |
-| Direct auth PIN (SSO) | `eal-rbac-api/src/modules/direct-auth/direct-sign-in.controller.ts` |
-| Stock On Hand | `src/inventory-werehouse/controller/stock.controller.ts` |
+| Area                     | Path eal-erp                                                          |
+| ------------------------ | --------------------------------------------------------------------- |
+| SSO exchange             | `src/auth/controller/sso-exchange.controller.ts`                      |
+| Create sale DTO          | `src/pos/dto/create-pos-sale.dto.ts`                                  |
+| Payment DTO              | `src/pos/dto/payment-pos-sale.dto.ts`                                 |
+| POS controller           | `src/pos/controller/pos.controller.ts`                                |
+| Direct auth PIN (SSO)    | `eal-rbac-api/src/modules/direct-auth/direct-sign-in.controller.ts`   |
+| Stock On Hand            | `src/inventory-werehouse/controller/stock.controller.ts`              |
 | Product ↔ inventory sync | `src/common/product-inventory-sync/product-inventory-sync.service.ts` |
 
 Collection FnB lengkap: `docs/postman/eal-pos-cashier.postman_collection.json`.
@@ -667,12 +674,12 @@ Collection FnB lengkap: `docs/postman/eal-pos-cashier.postman_collection.json`.
 
 ## 10. Gap baseline en-retail-pos (wajib diperbaiki tim FE)
 
-| Area | Baseline sekarang | Target integrasi |
-|------|-------------------|------------------|
-| Login | `PinLockModal` + SQLite 4 digit | SSO PIN 6 digit + JWT (§3.2) |
-| Payment coin | `trx_code` buatan `EM-{timestamp}` | `POST /pos-sales` dulu, pakai `trx_code` ERP |
-| `amount_paid` | Kadang pakai rupiah | Coin dari sale / redenom |
-| Katalog | SQLite seed lokal | Sync `all-type`; map `erp_product_id` |
-| Dual client | Hanya Eagle di `eigerCoinApi` | Tambah Axios/fetch Bearer untuk shift/inventory |
+| Area          | Baseline sekarang                  | Target integrasi                                |
+| ------------- | ---------------------------------- | ----------------------------------------------- |
+| Login         | `PinLockModal` + SQLite 4 digit    | SSO PIN 6 digit + JWT (§3.2)                    |
+| Payment coin  | `trx_code` buatan `EM-{timestamp}` | `POST /pos-sales` dulu, pakai `trx_code` ERP    |
+| `amount_paid` | Kadang pakai rupiah                | Coin dari sale / redenom                        |
+| Katalog       | SQLite seed lokal                  | Sync `all-type`; map `erp_product_id`           |
+| Dual client   | Hanya Eagle di `AppCoinApi`        | Tambah Axios/fetch Bearer untuk shift/inventory |
 
 Setelah perbaikan, uji end-to-end di dev dengan environment Postman mart (`company_id` / `outlet_id` di env dev).

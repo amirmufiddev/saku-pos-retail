@@ -1,9 +1,9 @@
 {
-  "name": "eiger-mart-retail",
+  "name": "retail-pos",
   "private": true,
   "version": "1.1.5",
-  "description": "EIGER Mart & Retail System",
-  "author": "PT. Eiger Retail Indonesia",
+  "description": "Retail POS System",
+  "author": "Retail POS",
   "main": "electron/main.js",
   "type": "module",
   "scripts": {
@@ -36,14 +36,14 @@
     "tag:push": "git push --tags"
   },
   "build": {
-    "appId": "com.eigermart.pos",
-    "productName": "EIGER Mart & Retail",
-    "copyright": "Copyright © 2026 EIGER Nature",
+    "appId": "com.retail.pos",
+    "productName": "Retail POS",
+    "copyright": "Copyright © 2026",
     "publish": [
       {
         "provider": "github",
-        "owner": "Eiger-Adventure-Land",
-        "repo": "en-retail-pos",
+        "owner": "amirmufiddev",
+        "repo": "retail-pos",
         "private": true
       }
     ],
@@ -88,8 +88,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "EIGER Mart & Retail Software",
-      "uninstallDisplayName": "EIGER Mart & Retail Software",
+      "shortcutName": "Retail POS",
+      "uninstallDisplayName": "Retail POS",
       "differentialPackage": true
     }
   },

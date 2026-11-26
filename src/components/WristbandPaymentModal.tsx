@@ -1,8 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { CartItem } from '../types';
-import { EigerCoinApiService, WristbandAccount } from '../services/eigerCoinApi.service';
-import { convertRupiahToCoins, formatCoins } from '../utils/eigerCoin.util';
-import { NfcService } from '../services/nfcService';
+import React, { useState, useEffect, useRef } from "react";
+import { CartItem } from "../types";
+import {
+  AppCoinApiService,
+  WristbandAccount,
+} from "../services/storeCoinApi.service";
+import { convertRupiahToCoins, formatCoins } from "../utils/storeCoin.util";
+import { NfcService } from "../services/nfcService";
 import {
   Coins,
   Nfc,
@@ -14,8 +17,8 @@ import {
   ShieldCheck,
   Sparkles,
   ArrowRight,
-  ShoppingBag
-} from 'lucide-react';
+  ShoppingBag,
+} from "lucide-react";
 
 interface WristbandPaymentModalProps {
   isOpen: boolean;
@@ -46,7 +49,7 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
   customerPhone,
   onPaymentSuccess,
 }) => {
-  const [nfcInput, setNfcInput] = useState<string>('');
+  const [nfcInput, setNfcInput] = useState<string>("");
   const [account, setAccount] = useState<WristbandAccount | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -56,22 +59,22 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
 
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const requiredCoins = convertRupiahToCoins(totalIdr, rate, 'floor');
+  const requiredCoins = convertRupiahToCoins(totalIdr, rate, "floor");
 
   useEffect(() => {
     if (!isOpen) return;
 
     setErrorMessage(null);
     setAccount(null);
-    setNfcInput('');
+    setNfcInput("");
     setTimeout(() => {
       if (inputRef.current) inputRef.current.focus();
     }, 100);
 
     // Auto-connect to PC/SC NFC Reader (ACS ACR122U, etc.)
-    let unsubScan = () => { };
-    let unsubConnected = () => { };
-    let unsubDisconnected = () => { };
+    let unsubScan = () => {};
+    let unsubConnected = () => {};
+    let unsubDisconnected = () => {};
 
     if (NfcService.isSupported()) {
       NfcService.start().then((res) => {
@@ -83,7 +86,9 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
 
       unsubScan = NfcService.onScan((payload) => {
         if (!payload?.scannedUid || !payload.scannedEncryptedKey) {
-          setErrorMessage('Kunci gelang tidak terbaca. Tempelkan ulang pada reader NFC.');
+          setErrorMessage(
+            "Kunci gelang tidak terbaca. Tempelkan ulang pada reader NFC.",
+          );
           setAccount(null);
           return;
         }
@@ -94,7 +99,7 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
 
       unsubConnected = NfcService.onReaderConnected((data) => {
         setIsPcscActive(true);
-        setPcscReaderName(data?.readerName || 'ACR122U / PC-SC');
+        setPcscReaderName(data?.readerName || "ACR122U / PC-SC");
       });
 
       unsubDisconnected = NfcService.onReaderDisconnected(() => {
@@ -110,19 +115,30 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
     };
   }, [isOpen]);
 
-  const handleCheckBalance = async (codeToTest: string, encryptedKey: string) => {
+  const handleCheckBalance = async (
+    codeToTest: string,
+    encryptedKey: string,
+  ) => {
     if (!codeToTest.trim() || !encryptedKey.trim()) {
-      setErrorMessage('Tempelkan gelang pada reader NFC. UID dan kunci kartu wajib terbaca.');
+      setErrorMessage(
+        "Tempelkan gelang pada reader NFC. UID dan kunci kartu wajib terbaca.",
+      );
       return;
     }
 
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const acc = await EigerCoinApiService.checkWristbandBalance(codeToTest, encryptedKey);
+      const acc = await AppCoinApiService.checkWristbandBalance(
+        codeToTest,
+        encryptedKey,
+      );
       setAccount(acc);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Gagal membaca kartu NFC Wristband.';
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Gagal membaca kartu NFC Wristband.";
       setErrorMessage(message);
       setAccount(null);
     } finally {
@@ -134,13 +150,17 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
     if (!account) return;
 
     if (account.balance < requiredCoins) {
-      setErrorMessage(`Saldo Koin tidak mencukupi (${account.balance} Coin). Diperlukan: ${requiredCoins} Coin.`);
+      setErrorMessage(
+        `Saldo Koin tidak mencukupi (${account.balance} Coin). Diperlukan: ${requiredCoins} Coin.`,
+      );
       return;
     }
 
     const encryptedKey = account.encrypted_key?.trim();
     if (!encryptedKey) {
-      setErrorMessage('Kunci gelang belum terbaca. Tempelkan ulang pada reader NFC.');
+      setErrorMessage(
+        "Kunci gelang belum terbaca. Tempelkan ulang pada reader NFC.",
+      );
       return;
     }
 
@@ -150,16 +170,31 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
     try {
       const customerId = account.customer_id?.trim();
       if (!customerId) {
-        setErrorMessage('Member tidak terdeteksi pada gelang ini. Tidak dapat melanjutkan pembayaran EIGER Coin.');
+        setErrorMessage(
+          "Member tidak terdeteksi pada gelang ini. Tidak dapat melanjutkan pembayaran Store Coin.",
+        );
         return;
       }
 
-      const payerName = (account.customer_name || customerName || 'Pengunjung').trim();
+      const payerName = (
+        account.customer_name ||
+        customerName ||
+        "Pengunjung"
+      ).trim();
 
-      onPaymentSuccess(account.nfc_code, payerName, requiredCoins, encryptedKey, customerId);
+      onPaymentSuccess(
+        account.nfc_code,
+        payerName,
+        requiredCoins,
+        encryptedKey,
+        customerId,
+      );
       onClose();
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Gagal memproses pembayaran wristband.';
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Gagal memproses pembayaran wristband.";
       setErrorMessage(message);
     } finally {
       setIsSubmitting(false);
@@ -173,7 +208,6 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
   return (
     <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
       <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full overflow-hidden shadow-2xl text-white">
-
         {/* Header Modal */}
         <div className="bg-gradient-to-r from-orange-600 to-amber-600 p-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -182,10 +216,12 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-lg leading-tight flex items-center gap-1.5">
-                Pembayaran EIGER Coin
+                Pembayaran Store Coin
                 <Sparkles className="w-4 h-4 text-amber-200 fill-amber-200" />
               </h3>
-              <p className="text-xs text-orange-100 font-medium">Scan EIGER Coin</p>
+              <p className="text-xs text-orange-100 font-medium">
+                Scan Store Coin
+              </p>
             </div>
           </div>
           <button
@@ -197,18 +233,21 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
         </div>
 
         <div className="p-6 space-y-5">
-
           {/* Cart Total Summary */}
           <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block">Tagihan Pembayaran</span>
+                <span className="text-xs text-slate-400 font-medium uppercase tracking-wider block">
+                  Tagihan Pembayaran
+                </span>
                 <span className="text-xl font-black text-white">
-                  Rp {totalIdr.toLocaleString('id-ID')}
+                  Rp {totalIdr.toLocaleString("id-ID")}
                 </span>
               </div>
               <div className="text-right bg-orange-500/10 border border-orange-500/30 px-3 py-1.5 rounded-xl">
-                <span className="text-[10px] text-orange-400 font-bold uppercase tracking-wider block">Wajib Bayar</span>
+                <span className="text-[10px] text-orange-400 font-bold uppercase tracking-wider block">
+                  Wajib Bayar
+                </span>
                 <span className="text-lg font-black text-orange-400 flex items-center gap-1">
                   <Coins className="w-4 h-4 text-amber-400 fill-amber-400" />
                   {requiredCoins} Coin
@@ -222,18 +261,27 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
                 <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
                   <span className="flex items-center gap-1 font-semibold text-slate-300">
                     <ShoppingBag className="w-3.5 h-3.5 text-orange-400" />
-                    <span>Daftar Item ({cart.reduce((s, c) => s + c.quantity, 0)} pcs)</span>
+                    <span>
+                      Daftar Item ({cart.reduce((s, c) => s + c.quantity, 0)}{" "}
+                      pcs)
+                    </span>
                   </span>
-                  <span className="font-mono text-[10px] text-slate-400">{invoiceNumber || 'Draft Sale'}</span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    {invoiceNumber || "Draft Sale"}
+                  </span>
                 </div>
                 <div className="max-h-24 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
                   {cart.map((item, idx) => (
-                    <div key={idx} className="flex items-center justify-between text-[11px] bg-slate-900/60 px-2 py-1 rounded-lg">
+                    <div
+                      key={idx}
+                      className="flex items-center justify-between text-[11px] bg-slate-900/60 px-2 py-1 rounded-lg"
+                    >
                       <span className="text-slate-300 truncate max-w-[200px]">
                         {item.quantity}x {item.product.name}
                       </span>
                       <span className="text-orange-300 font-mono font-semibold">
-                        {convertRupiahToCoins(item.totalPrice, rate, 'floor')} Coin
+                        {convertRupiahToCoins(item.totalPrice, rate, "floor")}{" "}
+                        Coin
                       </span>
                     </div>
                   ))}
@@ -246,22 +294,34 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
           <div className="p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <span className="relative flex h-2.5 w-2.5">
-                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${isPcscActive ? 'bg-amber-400' : 'bg-slate-400'} opacity-75`}></span>
-                <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isPcscActive ? 'bg-amber-500' : 'bg-slate-500'}`}></span>
+                <span
+                  className={`animate-ping absolute inline-flex h-full w-full rounded-full ${isPcscActive ? "bg-amber-400" : "bg-slate-400"} opacity-75`}
+                ></span>
+                <span
+                  className={`relative inline-flex rounded-full h-2.5 w-2.5 ${isPcscActive ? "bg-amber-500" : "bg-slate-500"}`}
+                ></span>
               </span>
               <span className="font-semibold text-slate-300">
-                Pembaca NFC: {isPcscActive ? (
-                  <span className="text-amber-400 font-bold">PC/SC Reader ({pcscReaderName || 'ACR122U'})</span>
+                Pembaca NFC:{" "}
+                {isPcscActive ? (
+                  <span className="text-amber-400 font-bold">
+                    PC/SC Reader ({pcscReaderName || "ACR122U"})
+                  </span>
                 ) : (
-                  <span className="text-slate-400 font-bold">Auto-Scan Keyboard / Manual</span>
+                  <span className="text-slate-400 font-bold">
+                    Auto-Scan Keyboard / Manual
+                  </span>
                 )}
               </span>
             </div>
-            <span className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold ${isPcscActive
-                ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                : 'bg-slate-800 text-slate-400'
-              }`}>
-              {isPcscActive ? 'PC/SC CONNECTED' : 'KEYBOARD READY'}
+            <span
+              className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold ${
+                isPcscActive
+                  ? "bg-amber-950 text-amber-300 border border-amber-800"
+                  : "bg-slate-800 text-slate-400"
+              }`}
+            >
+              {isPcscActive ? "PC/SC CONNECTED" : "KEYBOARD READY"}
             </span>
           </div>
 
@@ -269,23 +329,31 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
           <div>
             <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
               <span>Scan</span>
-              <span className="text-[10px] text-amber-400 font-semibold">Tap gelang</span>
+              <span className="text-[10px] text-amber-400 font-semibold">
+                Tap gelang
+              </span>
             </label>
-
           </div>
 
           {/* Account & Balance Info Card */}
           {account && (
-            <div className={`p-4 rounded-2xl border transition-all ${isInsufficient ? 'bg-rose-950/20 border-rose-800/60' : 'bg-emerald-950/20 border-emerald-800/60'}`}>
+            <div
+              className={`p-4 rounded-2xl border transition-all ${isInsufficient ? "bg-rose-950/20 border-rose-800/60" : "bg-emerald-950/20 border-emerald-800/60"}`}
+            >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm ${isInsufficient ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm ${isInsufficient ? "bg-rose-500/20 text-rose-400" : "bg-emerald-500/20 text-emerald-400"}`}
+                  >
                     <UserCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-sm text-white">{account.customer_name}</h4>
+                    <h4 className="font-bold text-sm text-white">
+                      {account.customer_name}
+                    </h4>
                     <span className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
-                      <ShieldCheck className="w-3.5 h-3.5" /> Gelang NFC Terverifikasi
+                      <ShieldCheck className="w-3.5 h-3.5" /> Gelang NFC
+                      Terverifikasi
                     </span>
                   </div>
                 </div>
@@ -296,7 +364,9 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
 
               <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between">
                 <div>
-                  <span className="text-[11px] text-slate-400 block font-medium">Saldo Wristband Aktif</span>
+                  <span className="text-[11px] text-slate-400 block font-medium">
+                    Saldo Wristband Aktif
+                  </span>
                   <span className="text-xl font-black text-amber-400 flex items-center gap-1">
                     <Coins className="w-4 h-4 fill-amber-400" />
                     {formatCoins(account.balance)}
@@ -305,16 +375,20 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
 
                 {isInsufficient ? (
                   <div className="text-right max-w-[9rem]">
-                    <span className="text-[10px] text-rose-400 font-semibold block">Saldo tidak cukup</span>
+                    <span className="text-[10px] text-rose-400 font-semibold block">
+                      Saldo tidak cukup
+                    </span>
                     <span className="text-xs font-bold text-rose-300">
                       Kurang {formatCoins(requiredCoins - account.balance)}
                     </span>
                   </div>
                 ) : (
                   <div className="text-right">
-                    <span className="text-[10px] text-emerald-400 font-semibold block">Sisa Saldo Setelah TRX</span>
+                    <span className="text-[10px] text-emerald-400 font-semibold block">
+                      Sisa Saldo Setelah TRX
+                    </span>
                     <span className="text-sm font-bold text-emerald-300">
-                      {(account.balance - requiredCoins)} Coin
+                      {account.balance - requiredCoins} Coin
                     </span>
                   </div>
                 )}
@@ -334,8 +408,11 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
           <button
             onClick={handleConfirmPayment}
             disabled={!account || isInsufficient || isSubmitting || isLoading}
-            className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${!account || isInsufficient ? 'bg-slate-700 text-slate-400' : 'bg-orange-600 hover:bg-orange-500 text-white'
-              }`}
+            className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
+              !account || isInsufficient
+                ? "bg-slate-700 text-slate-400"
+                : "bg-orange-600 hover:bg-orange-500 text-white"
+            }`}
           >
             {isSubmitting ? (
               <>
@@ -355,10 +432,11 @@ export const WristbandPaymentModal: React.FC<WristbandPaymentModalProps> = ({
         {/* Footer info */}
         <div className="bg-slate-950 px-6 py-3 border-t border-slate-800 text-center">
           <p className="text-[11px] text-slate-400">
-            Redenomination Rate: <strong className="text-orange-400">1.000 IDR = 1 Eiger Coin</strong> (Pajak PPN: 0%)
+            Redenomination Rate:{" "}
+            <strong className="text-orange-400">1.000 IDR = 1 Store Coin</strong>{" "}
+            (Pajak PPN: 0%)
           </p>
         </div>
-
       </div>
     </div>
   );

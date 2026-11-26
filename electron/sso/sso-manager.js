@@ -3,16 +3,19 @@
  * Implements BFF (Backend-For-Frontend) Pattern in Electron Main Process
  */
 
-import { app, BrowserWindow, safeStorage } from 'electron';
-import http from 'http';
-import url from 'url';
-import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
+import { app, BrowserWindow, safeStorage } from "electron";
+import http from "http";
+import url from "url";
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 
 export class SsoManager {
   constructor() {
-    this.tokenFilePath = path.join(app.getPath('userData'), '.secure-sso-token');
+    this.tokenFilePath = path.join(
+      app.getPath("userData"),
+      ".secure-sso-token",
+    );
     this.callbackServer = null;
   }
 
@@ -20,19 +23,43 @@ export class SsoManager {
    * Resolve environment configuration with fallback values
    */
   getConfig() {
-    const ssoBaseUrl = (process.env.VITE_API_URL_SSO || process.env.SSO_BASE_URL || 'https://stag-api-sso.eigeradventureland.dev').replace(/\/$/, '');
-    const erpApiUrl = (process.env.VITE_ERP_API_URL || process.env.ERP_API_URL || 'https://stag-api.eigeradventureland.dev').replace(/\/$/, '');
-    const erpExchangePath = process.env.VITE_ERP_SSO_EXCHANGE_PATH || process.env.ERP_SSO_EXCHANGE_PATH || '/api/auth/sso/exchange';
+    const ssoBaseUrl = (
+      process.env.VITE_API_URL_SSO ||
+      process.env.SSO_BASE_URL ||
+      ""
+    ).replace(/\/$/, "");
+    const erpApiUrl = (
+      process.env.VITE_ERP_API_URL ||
+      process.env.ERP_API_URL ||
+      ""
+    ).replace(/\/$/, "");
+    const erpExchangePath =
+      process.env.VITE_ERP_SSO_EXCHANGE_PATH ||
+      process.env.ERP_SSO_EXCHANGE_PATH ||
+      "/api/auth/sso/exchange";
 
     return {
-      clientId: process.env.VITE_OAUTH_CLIENT_ID || process.env.OAUTH_CLIENT_ID || 'lcBJzhWscSFYAJgezFehNBzWeuSklVLD',
-      clientSecret: process.env.VITE_OAUTH_CLIENT_SECRET || process.env.OAUTH_CLIENT_SECRET || 'xHcPeJFImnTWKMNoYKnVgCGKQapyDrjg',
-      redirectUri: process.env.OAUTH_REDIRECT_URI || 'http://127.0.0.1:48921/auth/callback',
-      callbackPort: parseInt(process.env.OAUTH_CALLBACK_PORT || '48921', 10),
+      clientId:
+        process.env.VITE_OAUTH_CLIENT_ID ||
+        process.env.OAUTH_CLIENT_ID ||
+        "lcBJzhWscSFYAJgezFehNBzWeuSklVLD",
+      clientSecret:
+        process.env.VITE_OAUTH_CLIENT_SECRET ||
+        process.env.OAUTH_CLIENT_SECRET ||
+        "xHcPeJFImnTWKMNoYKnVgCGKQapyDrjg",
+      redirectUri:
+        process.env.OAUTH_REDIRECT_URI ||
+        "http://127.0.0.1:48921/auth/callback",
+      callbackPort: parseInt(process.env.OAUTH_CALLBACK_PORT || "48921", 10),
       ssoBaseUrl: ssoBaseUrl,
-      authorizeUrl: process.env.OAUTH_AUTHORIZE_URL || `${ssoBaseUrl}/api/auth/oauth2/authorize`,
-      tokenUrl: process.env.OAUTH_TOKEN_URL || `${ssoBaseUrl}/api/auth/oauth2/token`,
-      appMenusUrl: process.env.IDP_APP_MENUS_URL || `${ssoBaseUrl}/api/auth/oauth2/app-menus`,
+      authorizeUrl:
+        process.env.OAUTH_AUTHORIZE_URL ||
+        `${ssoBaseUrl}/api/auth/oauth2/authorize`,
+      tokenUrl:
+        process.env.OAUTH_TOKEN_URL || `${ssoBaseUrl}/api/auth/oauth2/token`,
+      appMenusUrl:
+        process.env.IDP_APP_MENUS_URL ||
+        `${ssoBaseUrl}/api/auth/oauth2/app-menus`,
       erpApiUrl: erpApiUrl,
       erpExchangePath: erpExchangePath,
     };
@@ -50,12 +77,12 @@ export class SsoManager {
         fs.writeFileSync(this.tokenFilePath, encrypted);
       } else {
         // Fallback Base64 buffer jika keychain OS tidak aktif
-        const buffer = Buffer.from(token, 'utf-8');
+        const buffer = Buffer.from(token, "utf-8");
         fs.writeFileSync(this.tokenFilePath, buffer);
       }
       return true;
     } catch (err) {
-      console.error('[SSO Manager] Failed to save secure token:', err);
+      console.error("[SSO Manager] Failed to save secure token:", err);
       return false;
     }
   }
@@ -67,9 +94,9 @@ export class SsoManager {
       if (safeStorage && safeStorage.isEncryptionAvailable()) {
         return safeStorage.decryptString(data);
       }
-      return data.toString('utf-8');
+      return data.toString("utf-8");
     } catch (err) {
-      console.error('[SSO Manager] Failed to read stored token:', err);
+      console.error("[SSO Manager] Failed to read stored token:", err);
       return null;
     }
   }
@@ -81,7 +108,7 @@ export class SsoManager {
       }
       return true;
     } catch (err) {
-      console.error('[SSO Manager] Failed to clear stored token:', err);
+      console.error("[SSO Manager] Failed to clear stored token:", err);
       return false;
     }
   }
@@ -92,32 +119,32 @@ export class SsoManager {
 
   async loginWithPin(pin) {
     if (!pin || pin.length < 4) {
-      throw new Error('PIN kasir tidak valid.');
+      throw new Error("PIN kasir tidak valid.");
     }
 
     const config = this.getConfig();
     const pinUrl = `${config.ssoBaseUrl}/api/direct-auth/sign-in/pin`;
 
-    console.log('====================================================');
-    console.log('[SSO Manager] >>> START DIRECT PIN AUTH <<<');
-    console.log('[SSO Manager] Target Endpoint:', pinUrl);
-    console.log('[SSO Manager] Client ID:', config.clientId);
-    console.log('[SSO Manager] PIN Length:', pin.length);
+    console.log("====================================================");
+    console.log("[SSO Manager] >>> START DIRECT PIN AUTH <<<");
+    console.log("[SSO Manager] Target Endpoint:", pinUrl);
+    console.log("[SSO Manager] Client ID:", config.clientId);
+    console.log("[SSO Manager] PIN Length:", pin.length);
 
     let response;
     try {
       response = await fetch(pinUrl, {
-        method: 'POST',
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'x-client-id': config.clientId,
-          'x-client-secret': config.clientSecret,
+          "Content-Type": "application/json",
+          "x-client-id": config.clientId,
+          "x-client-secret": config.clientSecret,
         },
         body: JSON.stringify({ pin }),
       });
     } catch (netErr) {
-      console.error('[SSO Manager] Network fetch failed for PIN Auth:', netErr);
-      console.log('====================================================');
+      console.error("[SSO Manager] Network fetch failed for PIN Auth:", netErr);
+      console.log("====================================================");
       throw new Error(`Koneksi ke SSO gagal: ${netErr.message}`);
     }
 
@@ -129,30 +156,42 @@ export class SsoManager {
       responseData = rawResponseText;
     }
 
-    console.log(`[SSO Manager] PIN Auth Status: ${response.status} ${response.statusText}`);
-    console.log('[SSO Manager] PIN Auth Response Payload:\n', typeof responseData === 'object' ? JSON.stringify(responseData, null, 2) : responseData);
+    console.log(
+      `[SSO Manager] PIN Auth Status: ${response.status} ${response.statusText}`,
+    );
+    console.log(
+      "[SSO Manager] PIN Auth Response Payload:\n",
+      typeof responseData === "object"
+        ? JSON.stringify(responseData, null, 2)
+        : responseData,
+    );
 
     if (!response.ok) {
       let errorMsg = `PIN Login gagal (Status ${response.status})`;
-      if (responseData && typeof responseData === 'object') {
+      if (responseData && typeof responseData === "object") {
         errorMsg = responseData.message || responseData.error || errorMsg;
       }
-      console.error('[SSO Manager] Direct PIN Auth Rejected:', errorMsg);
-      console.log('====================================================');
+      console.error("[SSO Manager] Direct PIN Auth Rejected:", errorMsg);
+      console.log("====================================================");
       throw new Error(errorMsg);
     }
 
     const tokenData = responseData;
     const ssoAccessToken = tokenData.access_token;
     if (!ssoAccessToken) {
-      console.error('[SSO Manager] access_token missing in responseData:', responseData);
-      console.log('====================================================');
-      throw new Error('Token SSO tidak ditemukan dalam respon server.');
+      console.error(
+        "[SSO Manager] access_token missing in responseData:",
+        responseData,
+      );
+      console.log("====================================================");
+      throw new Error("Token SSO tidak ditemukan dalam respon server.");
     }
 
     // Simpan token terenkripsi
     this.saveSecureToken(ssoAccessToken);
-    console.log('[SSO Manager] SSO Access Token saved to secure storage successfully.');
+    console.log(
+      "[SSO Manager] SSO Access Token saved to secure storage successfully.",
+    );
 
     // Lakukan enrichment data paralel (User context, ERP exchange, App menus)
     return await this.enrichLoginSession(ssoAccessToken, config);
@@ -163,16 +202,19 @@ export class SsoManager {
   // ==========================================
 
   base64UrlEncode(buffer) {
-    return buffer.toString('base64')
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=/g, '');
+    return buffer
+      .toString("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=/g, "");
   }
 
   generatePkce() {
     const verifier = this.base64UrlEncode(crypto.randomBytes(32));
-    const challenge = this.base64UrlEncode(crypto.createHash('sha256').update(verifier).digest());
-    const state = crypto.randomBytes(16).toString('hex');
+    const challenge = this.base64UrlEncode(
+      crypto.createHash("sha256").update(verifier).digest(),
+    );
+    const state = crypto.randomBytes(16).toString("hex");
     return { verifier, challenge, state };
   }
 
@@ -200,11 +242,13 @@ export class SsoManager {
       this.callbackServer = http.createServer(async (req, res) => {
         try {
           const reqUrl = url.parse(req.url, true);
-          if (reqUrl.pathname === '/auth/callback') {
+          if (reqUrl.pathname === "/auth/callback") {
             const { code, state: returnedState, error } = reqUrl.query;
 
             if (error) {
-              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.writeHead(200, {
+                "Content-Type": "text/html; charset=utf-8",
+              });
               res.end(`<html><body style="font-family:sans-serif;text-align:center;padding:50px;">
                 <h2 style="color:#e11d48;">Otorisasi Gagal</h2>
                 <p>${error}</p>
@@ -217,25 +261,33 @@ export class SsoManager {
             }
 
             if (returnedState !== state) {
-              res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.writeHead(400, {
+                "Content-Type": "text/html; charset=utf-8",
+              });
               res.end(`<h3>State mismatch / CSRF invalid.</h3>`);
               isCompleted = true;
               cleanup();
-              reject(new Error('Validasi keamanan state OAuth gagal (CSRF mismatch).'));
+              reject(
+                new Error(
+                  "Validasi keamanan state OAuth gagal (CSRF mismatch).",
+                ),
+              );
               return;
             }
 
             if (!code) {
-              res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.writeHead(400, {
+                "Content-Type": "text/html; charset=utf-8",
+              });
               res.end(`<h3>Authorization code tidak ditemukan.</h3>`);
               isCompleted = true;
               cleanup();
-              reject(new Error('Authorization code tidak diterima dari SSO.'));
+              reject(new Error("Authorization code tidak diterima dari SSO."));
               return;
             }
 
             // Respon sukses ke browser popup
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
             res.end(`<html><body style="font-family:sans-serif;text-align:center;padding:50px;">
               <h2 style="color:#059669;">Autentikasi Berhasil!</h2>
               <p>Sedang menghubungkan ke sistem POS...</p>
@@ -247,14 +299,21 @@ export class SsoManager {
 
             try {
               // Tukar Code dengan SSO Access Token
-              const tokenData = await this.exchangeCodeForToken(code, verifier, config);
+              const tokenData = await this.exchangeCodeForToken(
+                code,
+                verifier,
+                config,
+              );
               const ssoAccessToken = tokenData.access_token;
 
               // Simpan token terenkripsi
               this.saveSecureToken(ssoAccessToken);
 
               // Ambil Context & Tukar ke ERP JWT
-              const session = await this.enrichLoginSession(ssoAccessToken, config);
+              const session = await this.enrichLoginSession(
+                ssoAccessToken,
+                config,
+              );
               resolve(session);
             } catch (exchangeErr) {
               reject(exchangeErr);
@@ -267,18 +326,20 @@ export class SsoManager {
         }
       });
 
-      this.callbackServer.listen(config.callbackPort, '127.0.0.1', () => {
-        console.log(`[SSO Manager] OAuth Callback server listening on port ${config.callbackPort}`);
+      this.callbackServer.listen(config.callbackPort, "127.0.0.1", () => {
+        console.log(
+          `[SSO Manager] OAuth Callback server listening on port ${config.callbackPort}`,
+        );
 
         const authParams = new URLSearchParams({
           client_id: config.clientId,
           redirect_uri: config.redirectUri,
-          response_type: 'code',
-          scope: 'openid profile email offline_access',
+          response_type: "code",
+          scope: "openid profile email offline_access",
           state: state,
           code_challenge: challenge,
-          code_challenge_method: 'S256',
-          prompt: 'login',
+          code_challenge_method: "S256",
+          prompt: "login",
         });
 
         const authUrl = `${config.authorizeUrl}?${authParams.toString()}`;
@@ -298,24 +359,32 @@ export class SsoManager {
         popupWindow.setMenu(null);
         popupWindow.loadURL(authUrl);
 
-        popupWindow.on('closed', () => {
+        popupWindow.on("closed", () => {
           if (!isCompleted) {
             cleanup();
-            reject(new Error('Login SSO dibatalkan oleh pengguna (jendela ditutup).'));
+            reject(
+              new Error(
+                "Login SSO dibatalkan oleh pengguna (jendela ditutup).",
+              ),
+            );
           }
         });
       });
 
-      this.callbackServer.on('error', (err) => {
+      this.callbackServer.on("error", (err) => {
         cleanup();
-        reject(new Error(`Gagal membuka callback port ${config.callbackPort}: ${err.message}`));
+        reject(
+          new Error(
+            `Gagal membuka callback port ${config.callbackPort}: ${err.message}`,
+          ),
+        );
       });
     });
   }
 
   async exchangeCodeForToken(code, codeVerifier, config) {
     const body = new URLSearchParams({
-      grant_type: 'authorization_code',
+      grant_type: "authorization_code",
       code: code,
       redirect_uri: config.redirectUri,
       client_id: config.clientId,
@@ -323,12 +392,12 @@ export class SsoManager {
       code_verifier: codeVerifier,
     });
 
-    console.log('[SSO Manager] Exchanging OAuth Code at:', config.tokenUrl);
+    console.log("[SSO Manager] Exchanging OAuth Code at:", config.tokenUrl);
 
     const response = await fetch(config.tokenUrl, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
+        "Content-Type": "application/x-www-form-urlencoded",
       },
       body: body.toString(),
     });
@@ -342,11 +411,16 @@ export class SsoManager {
     }
 
     console.log(`[SSO Manager] OAuth Code Exchange Status: ${response.status}`);
-    console.log('[SSO Manager] OAuth Code Exchange Response Payload:\n', typeof tokenData === 'object' ? JSON.stringify(tokenData, null, 2) : tokenData);
+    console.log(
+      "[SSO Manager] OAuth Code Exchange Response Payload:\n",
+      typeof tokenData === "object"
+        ? JSON.stringify(tokenData, null, 2)
+        : tokenData,
+    );
 
     if (!response.ok) {
       let errText = `Status ${response.status}`;
-      if (tokenData && typeof tokenData === 'object') {
+      if (tokenData && typeof tokenData === "object") {
         errText = tokenData.error_description || tokenData.message || errText;
       }
       throw new Error(`Gagal menukar authorization code SSO: ${errText}`);
@@ -360,20 +434,31 @@ export class SsoManager {
   // ==========================================
 
   async enrichLoginSession(ssoAccessToken, config) {
-    console.log('[SSO Manager] Enriching login session in parallel (User Context, ERP Exchange, App Menus)...');
+    console.log(
+      "[SSO Manager] Enriching login session in parallel (User Context, ERP Exchange, App Menus)...",
+    );
 
-    const [userContextResult, erpExchangeResult, appMenusResult] = await Promise.allSettled([
-      this.fetchUserContext(ssoAccessToken, config),
-      this.exchangeSsoTokenForErp(ssoAccessToken, config),
-      this.fetchAppMenus(ssoAccessToken, config),
-    ]);
+    const [userContextResult, erpExchangeResult, appMenusResult] =
+      await Promise.allSettled([
+        this.fetchUserContext(ssoAccessToken, config),
+        this.exchangeSsoTokenForErp(ssoAccessToken, config),
+        this.fetchAppMenus(ssoAccessToken, config),
+      ]);
 
-    const userContext = userContextResult.status === 'fulfilled' ? userContextResult.value : null;
-    const erpSession = erpExchangeResult.status === 'fulfilled' ? erpExchangeResult.value : null;
-    const appMenus = appMenusResult.status === 'fulfilled' ? appMenusResult.value : { menus: [] };
+    const userContext =
+      userContextResult.status === "fulfilled" ? userContextResult.value : null;
+    const erpSession =
+      erpExchangeResult.status === "fulfilled" ? erpExchangeResult.value : null;
+    const appMenus =
+      appMenusResult.status === "fulfilled"
+        ? appMenusResult.value
+        : { menus: [] };
 
     if (!erpSession && !userContext) {
-      const err = erpExchangeResult.status === 'rejected' ? erpExchangeResult.reason : new Error('Login enrichment failed');
+      const err =
+        erpExchangeResult.status === "rejected"
+          ? erpExchangeResult.reason
+          : new Error("Login enrichment failed");
       throw err;
     }
 
@@ -387,7 +472,11 @@ export class SsoManager {
     const session = {
       success: true,
       sso_access_token: ssoAccessToken,
-      erp_access_token: erpSession?.access_token || erpSession?.data?.access_token || erpSession?.token || null,
+      erp_access_token:
+        erpSession?.access_token ||
+        erpSession?.data?.access_token ||
+        erpSession?.token ||
+        null,
       user: erpSession?.user || userContext?.user || null,
       roles: userContext?.roles || erpSession?.user?.roles || [],
       permissions: userContext?.permissions || [],
@@ -398,10 +487,10 @@ export class SsoManager {
       menus: appMenus?.menus || [],
     };
 
-    console.log('====================================================');
-    console.log('[SSO Manager] >>> FULL AUTH LOGIN SESSION RESPONSE <<<');
+    console.log("====================================================");
+    console.log("[SSO Manager] >>> FULL AUTH LOGIN SESSION RESPONSE <<<");
     console.log(JSON.stringify(session, null, 2));
-    console.log('====================================================');
+    console.log("====================================================");
 
     return session;
   }
@@ -415,9 +504,9 @@ export class SsoManager {
 
     for (const url of candidateUrls) {
       try {
-        console.log('[SSO Manager] Requesting User Context from:', url);
+        console.log("[SSO Manager] Requesting User Context from:", url);
         const res = await fetch(url, {
-          method: 'GET',
+          method: "GET",
           headers: {
             Authorization: `Bearer ${ssoAccessToken}`,
           },
@@ -431,7 +520,10 @@ export class SsoManager {
           data = rawText;
         }
 
-        console.log(`[SSO Manager] User Context Response from ${url} (Status ${res.status}):\n`, typeof data === 'object' ? JSON.stringify(data, null, 2) : data);
+        console.log(
+          `[SSO Manager] User Context Response from ${url} (Status ${res.status}):\n`,
+          typeof data === "object" ? JSON.stringify(data, null, 2) : data,
+        );
 
         if (res.ok) {
           return data;
@@ -441,7 +533,9 @@ export class SsoManager {
       }
     }
 
-    console.warn('[SSO Manager] Failed to fetch user context from all candidate endpoints');
+    console.warn(
+      "[SSO Manager] Failed to fetch user context from all candidate endpoints",
+    );
     return null;
   }
 
@@ -455,10 +549,13 @@ export class SsoManager {
     let lastError = null;
     for (const exchangeUrl of candidateUrls) {
       try {
-        console.log('[SSO Manager] Exchanging SSO token for ERP at:', exchangeUrl);
+        console.log(
+          "[SSO Manager] Exchanging SSO token for ERP at:",
+          exchangeUrl,
+        );
 
         const res = await fetch(exchangeUrl, {
-          method: 'POST',
+          method: "POST",
           headers: {
             Authorization: `Bearer ${ssoAccessToken}`,
           },
@@ -472,31 +569,40 @@ export class SsoManager {
           data = rawText;
         }
 
-        console.log(`[SSO Manager] ERP Token Exchange Response from ${exchangeUrl} (Status ${res.status}):\n`, typeof data === 'object' ? JSON.stringify(data, null, 2) : data);
+        console.log(
+          `[SSO Manager] ERP Token Exchange Response from ${exchangeUrl} (Status ${res.status}):\n`,
+          typeof data === "object" ? JSON.stringify(data, null, 2) : data,
+        );
 
         if (res.ok) {
           return data;
         }
 
         let errMsg = `Gagal menukar token ke ERP (Status ${res.status})`;
-        if (data && typeof data === 'object') {
+        if (data && typeof data === "object") {
           errMsg = data.message || errMsg;
         }
         lastError = new Error(errMsg);
       } catch (err) {
-        console.warn(`[SSO Manager] Attempt failed for ${exchangeUrl}:`, err.message);
+        console.warn(
+          `[SSO Manager] Attempt failed for ${exchangeUrl}:`,
+          err.message,
+        );
         lastError = err;
       }
     }
 
-    throw lastError || new Error('Gagal menukar token ke ERP pada semua endpoint kandidat.');
+    throw (
+      lastError ||
+      new Error("Gagal menukar token ke ERP pada semua endpoint kandidat.")
+    );
   }
 
   async fetchAppMenus(ssoAccessToken, config) {
     const menusUrl = `${config.appMenusUrl}?client_id=${encodeURIComponent(config.clientId)}`;
-    console.log('[SSO Manager] Requesting App Menus from:', menusUrl);
+    console.log("[SSO Manager] Requesting App Menus from:", menusUrl);
     const res = await fetch(menusUrl, {
-      method: 'GET',
+      method: "GET",
       headers: {
         Authorization: `Bearer ${ssoAccessToken}`,
       },
@@ -510,7 +616,10 @@ export class SsoManager {
       data = rawText;
     }
 
-    console.log(`[SSO Manager] App Menus Response (Status ${res.status}):\n`, typeof data === 'object' ? JSON.stringify(data, null, 2) : data);
+    console.log(
+      `[SSO Manager] App Menus Response (Status ${res.status}):\n`,
+      typeof data === "object" ? JSON.stringify(data, null, 2) : data,
+    );
 
     if (!res.ok) {
       console.warn(`[SSO Manager] Failed to fetch app menus (${res.status})`);
@@ -523,7 +632,7 @@ export class SsoManager {
   async refreshAppMenus() {
     const token = this.getStoredToken();
     if (!token) {
-      throw new Error('Tidak ada token SSO yang tersimpan.');
+      throw new Error("Tidak ada token SSO yang tersimpan.");
     }
     const config = this.getConfig();
     return await this.fetchAppMenus(token, config);

@@ -3,7 +3,7 @@
  * Tarif PPN diambil dari product sync. Lokal 11% hanya cadangan.
  */
 
-import type { Sale, SaleItem } from '../types';
+import type { Sale, SaleItem } from "../types";
 
 export const DEFAULT_RETAIL_TAX_PERCENT = 11;
 
@@ -18,13 +18,14 @@ function inclusiveFactor(taxPercent: number): number {
 }
 
 function readPricingObject(it: any): Record<string, unknown> | null {
-  if (!it || typeof it !== 'object') return null;
-  const pricingObj = it.pricing && typeof it.pricing === 'object' ? it.pricing : null;
+  if (!it || typeof it !== "object") return null;
+  const pricingObj =
+    it.pricing && typeof it.pricing === "object" ? it.pricing : null;
   return pricingObj as Record<string, unknown> | null;
 }
 
 function readOptionalNonNegNumber(value: unknown): number | undefined {
-  if (value === undefined || value === null || value === '') return undefined;
+  if (value === undefined || value === null || value === "") return undefined;
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0) return undefined;
   return n;
@@ -42,13 +43,13 @@ function sumTaxRatesFromBreakdown(rows: unknown): number | undefined {
   if (!Array.isArray(rows) || rows.length === 0) return undefined;
   const rates = rows
     .filter((row) => {
-      if (!row || typeof row !== 'object') return false;
+      if (!row || typeof row !== "object") return false;
       const type = String(
         (row as { type?: unknown; adjustment_type?: unknown }).type ??
           (row as { adjustment_type?: unknown }).adjustment_type ??
-          '',
+          "",
       ).toLowerCase();
-      return !type || type === 'tax';
+      return !type || type === "tax";
     })
     .map((row) => readOptionalNonNegNumber((row as { rate?: unknown }).rate))
     .filter((n): n is number => n !== undefined);
@@ -58,7 +59,7 @@ function sumTaxRatesFromBreakdown(rows: unknown): number | undefined {
 
 /** Tarif PPN dari payload product sync. Undefined jika payload tidak membawa pajak. */
 export function resolveProductTaxPercent(it: any): number | undefined {
-  if (!it || typeof it !== 'object') return undefined;
+  if (!it || typeof it !== "object") return undefined;
   const pricingObj = readPricingObject(it);
 
   const explicit = readOptionalNonNegNumber(
@@ -68,12 +69,13 @@ export function resolveProductTaxPercent(it: any): number | undefined {
       pricingObj?.tax_rate ??
       pricingObj?.tax_percent,
   );
-  if (explicit !== undefined && explicit > 0) return normalizeTaxPercent(explicit);
+  if (explicit !== undefined && explicit > 0)
+    return normalizeTaxPercent(explicit);
 
   const fromBreakdown =
     sumTaxRatesFromBreakdown(it.tax_breakdown) ??
     sumTaxRatesFromBreakdown(
-      it.adjustment_details && typeof it.adjustment_details === 'object'
+      it.adjustment_details && typeof it.adjustment_details === "object"
         ? (it.adjustment_details as { tax_detail?: unknown }).tax_detail
         : undefined,
     );
@@ -81,7 +83,10 @@ export function resolveProductTaxPercent(it: any): number | undefined {
 
   const taxAmt = readOptionalNonNegNumber(pricingObj?.tax);
   const dpp = readOptionalNonNegNumber(
-    pricingObj?.dpp_after_disc ?? pricingObj?.dpp ?? it.dpp_after_disc ?? it.dpp,
+    pricingObj?.dpp_after_disc ??
+      pricingObj?.dpp ??
+      it.dpp_after_disc ??
+      it.dpp,
   );
   if (taxAmt !== undefined && dpp !== undefined && dpp > 0 && taxAmt > 0) {
     return normalizeTaxPercent((taxAmt / dpp) * 100);
@@ -98,7 +103,9 @@ export function resolveCartTaxPercent(
 ): number {
   const rates = (products || [])
     .map((product) => product?.taxPercent)
-    .filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0);
+    .filter(
+      (n): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0,
+    );
   if (rates.length > 0) {
     const positive = rates.filter((rate) => rate > 0);
     return positive[0] ?? 0;
@@ -110,8 +117,8 @@ export function resolveEffectiveRetailTaxPercent(
   taxPercent?: number,
   defaultFromSettings?: number,
 ): number {
-  if (typeof taxPercent === 'number' && taxPercent > 0) return taxPercent;
-  if (typeof defaultFromSettings === 'number' && defaultFromSettings > 0) {
+  if (typeof taxPercent === "number" && taxPercent > 0) return taxPercent;
+  if (typeof defaultFromSettings === "number" && defaultFromSettings > 0) {
     return defaultFromSettings;
   }
   return DEFAULT_RETAIL_TAX_PERCENT;
@@ -119,7 +126,7 @@ export function resolveEffectiveRetailTaxPercent(
 
 /** Total tersimpan = DPP saja (PPN belum ditambah ke grand total). */
 export function saleLooksLikeDppOnlyTotal(
-  sale: Pick<Sale, 'subtotal' | 'discountAmount' | 'taxAmount' | 'totalAmount'>,
+  sale: Pick<Sale, "subtotal" | "discountAmount" | "taxAmount" | "totalAmount">,
 ): boolean {
   const discount = sale.discountAmount || 0;
   const dppNet = Math.max(0, Math.round(sale.subtotal - discount));
@@ -151,7 +158,11 @@ export function reconcileSaleSubtotalWithItems(sale: Sale): Sale {
     return { ...sale, subtotal: fromItems };
   }
 
-  if (tax > 0 && fromItems > headerSub && Math.abs(headerSub + tax + rounding - total) <= 5) {
+  if (
+    tax > 0 &&
+    fromItems > headerSub &&
+    Math.abs(headerSub + tax + rounding - total) <= 5
+  ) {
     return alignSaleLineItemsToDppSubtotal(sale);
   }
 
@@ -161,9 +172,14 @@ export function reconcileSaleSubtotalWithItems(sale: Sale): Sale {
     fromItems < headerSub &&
     Math.abs(headerSub - total) <= 5
   ) {
-    const split = computeInclusiveTaxTotals(fromItems, sale.discountAmount || 0, rate, {
-      targetFinalTotal: total,
-    });
+    const split = computeInclusiveTaxTotals(
+      fromItems,
+      sale.discountAmount || 0,
+      rate,
+      {
+        targetFinalTotal: total,
+      },
+    );
     return {
       ...sale,
       subtotal: fromItems,
@@ -201,7 +217,10 @@ export function applyRetailInclusiveTaxToSale(
   options?: { defaultTaxPercent?: number; showTaxOnReceipt?: boolean },
 ): Sale {
   const showTax = options?.showTaxOnReceipt !== false;
-  const rate = resolveEffectiveRetailTaxPercent(sale.taxPercent, options?.defaultTaxPercent);
+  const rate = resolveEffectiveRetailTaxPercent(
+    sale.taxPercent,
+    options?.defaultTaxPercent,
+  );
   if (!showTax || rate <= 0) return sale;
 
   sale = reconcileSaleSubtotalWithItems(sale);
@@ -213,10 +232,15 @@ export function applyRetailInclusiveTaxToSale(
   );
 
   const needsFix =
-    saleLooksLikeDppOnlyTotal(sale) || Math.abs((sale.totalAmount || 0) - grandTotal) > 1;
+    saleLooksLikeDppOnlyTotal(sale) ||
+    Math.abs((sale.totalAmount || 0) - grandTotal) > 1;
 
   if (!needsFix && (sale.taxAmount || 0) > 0) {
-    return { ...sale, taxPercent: rate, roundingAmount: sale.roundingAmount ?? roundingAmount };
+    return {
+      ...sale,
+      taxPercent: rate,
+      roundingAmount: sale.roundingAmount ?? roundingAmount,
+    };
   }
 
   const received = Math.max(sale.receivedAmount || 0, grandTotal);
@@ -235,7 +259,7 @@ export function applyRetailInclusiveTaxToSale(
 
 /** Derive DPP + PPN + pembulatan dari baris item (DPP) dan grand total ERP. */
 export function resolveRetailTaxBreakdownFromItemLines(
-  items: Pick<SaleItem, 'totalPrice'>[],
+  items: Pick<SaleItem, "totalPrice">[],
   grandTotal: number,
   discountAmount: number = 0,
   taxPercent: number = DEFAULT_RETAIL_TAX_PERCENT,
@@ -295,7 +319,7 @@ export function resolveRetailTaxBreakdownFromItemLines(
 }
 
 export function resolveProductFinalPrice(it: any): number {
-  if (!it || typeof it !== 'object') return 0;
+  if (!it || typeof it !== "object") return 0;
   const pricingObj = readPricingObject(it);
   const rawFinal = Number(
     it.final_price ??
@@ -320,14 +344,20 @@ export function resolveProductFinalPrice(it: any): number {
  * DPP untuk line item / subtotal struk (bukan final inklusif).
  */
 export function resolveProductDppPrice(it: any): number {
-  if (!it || typeof it !== 'object') return 0;
+  if (!it || typeof it !== "object") return 0;
   const pricingObj = readPricingObject(it);
   const rate = resolveProductTaxPercent(it) ?? DEFAULT_RETAIL_TAX_PERCENT;
   const factor = inclusiveFactor(rate);
   const rawFinal = Number(
-    it.final_price ?? pricingObj?.final_price ?? it.unit_price ?? it.sale_price ?? it.price ?? 0,
+    it.final_price ??
+      pricingObj?.final_price ??
+      it.unit_price ??
+      it.sale_price ??
+      it.price ??
+      0,
   );
-  const finalRounded = Number.isFinite(rawFinal) && rawFinal > 0 ? Math.round(rawFinal) : 0;
+  const finalRounded =
+    Number.isFinite(rawFinal) && rawFinal > 0 ? Math.round(rawFinal) : 0;
 
   const pricingDpp = Number(
     pricingObj?.dpp_after_disc ??
@@ -381,7 +411,7 @@ export function computeInclusiveTaxTotals(
     }
   }
 
-  // Pembulatan ke ribuan terdekat (selaras en-eiger-coffee) jika selisih ≤ Rp5
+  // Pembulatan ke ribuan terdekat (selaras en-App-coffee) jika selisih ≤ Rp5
   const diffToThousand = rawGrandTotal - roundIdr(rawGrandTotal / 1000) * 1000;
   if (Math.abs(diffToThousand) <= 5) {
     roundingAmount = -diffToThousand;
@@ -411,15 +441,23 @@ export function resolveCartLineDppFromProduct(product: {
   if (final <= 0) return 0;
 
   const rate =
-    typeof product.taxPercent === 'number' && Number.isFinite(product.taxPercent) && product.taxPercent >= 0
+    typeof product.taxPercent === "number" &&
+    Number.isFinite(product.taxPercent) &&
+    product.taxPercent >= 0
       ? product.taxPercent
       : DEFAULT_RETAIL_TAX_PERCENT;
-  const dppFromFinal = rate > 0 ? Math.round(final / inclusiveFactor(rate)) : final;
+  const dppFromFinal =
+    rate > 0 ? Math.round(final / inclusiveFactor(rate)) : final;
   const shelf = Math.round(Number(product.sellingPrice) || 0);
   const retailFinal = Math.round(Number(product.retailFinalPrice) || 0);
 
   // Transisi: sellingPrice masih DPP, retailFinalPrice sudah final dari ERP.
-  if (retailFinal > 0 && shelf > 0 && shelf < retailFinal && shelf >= dppFromFinal - 2) {
+  if (
+    retailFinal > 0 &&
+    shelf > 0 &&
+    shelf < retailFinal &&
+    shelf >= dppFromFinal - 2
+  ) {
     return shelf;
   }
 
@@ -435,10 +473,14 @@ export function resolveProductDisplayFinalPrice(product: {
 }
 
 export function sumCartFinalInclTax(
-  lines: Array<{ product: { sellingPrice?: number; retailFinalPrice?: number }; quantity: number }>,
+  lines: Array<{
+    product: { sellingPrice?: number; retailFinalPrice?: number };
+    quantity: number;
+  }>,
 ): number {
   return lines.reduce(
-    (acc, line) => acc + resolveProductSaleFinalPrice(line.product) * (line.quantity || 0),
+    (acc, line) =>
+      acc + resolveProductSaleFinalPrice(line.product) * (line.quantity || 0),
     0,
   );
 }

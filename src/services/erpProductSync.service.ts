@@ -192,7 +192,7 @@ export class ErpProductSyncService {
         ok: false,
         mode: 'not_configured',
         message:
-          'Flow B belum siap: pilih kategori ERP di form produk, pastikan outlet aktif, dan department ERIN sudah ada di ERP (atau isi env fallback).',
+          'Flow B belum siap: pilih kategori ERP di form produk, pastikan outlet aktif, dan department perusahaan sudah ada di ERP (atau isi env fallback).',
       };
     }
 

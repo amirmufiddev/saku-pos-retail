@@ -1,10 +1,11 @@
 # Deployment Guide
 
-This guide covers deploying the **EIGER Mart & Retail** to web hosting platforms or running it locally on store cashier PCs.
+This guide covers deploying the **Retail POS** to web hosting platforms or running it locally on store cashier PCs.
 
 ## Option 1: Web Hosting Deployment (Vercel / Netlify / Cloud Run)
 
 ### Vercel Deployment
+
 1. Connect your GitHub repository to [Vercel](https://vercel.com).
 2. Set Build Command: `npm run build`
 3. Set Output Directory: `dist`

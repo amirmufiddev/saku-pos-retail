@@ -1,16 +1,16 @@
-import React, { useState, useMemo, useDeferredValue, useEffect } from 'react';
-import { Product, ShopSettings } from '../types';
-import { ProductApiService } from '../services/productApi.service';
-import { ErpProductSyncService } from '../services/erpProductSync.service';
-import { pushCatalogProductsToErp } from '../services/productCatalogErpPush.service';
+import React, { useState, useMemo, useDeferredValue, useEffect } from "react";
+import { Product, ShopSettings } from "../types";
+import { ProductApiService } from "../services/productApi.service";
+import { ErpProductSyncService } from "../services/erpProductSync.service";
+import { pushCatalogProductsToErp } from "../services/productCatalogErpPush.service";
 import {
   ErpDepartmentOption,
   ErpProductCategoryOption,
   FlowBMasterDataService,
-} from '../services/flowBMasterData.service';
-import { sqliteDB } from '../db/sqliteStorage';
-import { resolveProductBarcode } from '../db/sqliteStorage';
-import { productNeedsErpPush } from '../utils/productErpPush.util';
+} from "../services/flowBMasterData.service";
+import { sqliteDB } from "../db/sqliteStorage";
+import { resolveProductBarcode } from "../db/sqliteStorage";
+import { productNeedsErpPush } from "../utils/productErpPush.util";
 import {
   Package,
   Plus,
@@ -38,14 +38,20 @@ import {
   ToggleLeft,
   ToggleRight,
   ShieldAlert,
-  Info
-} from 'lucide-react';
+  Info,
+} from "lucide-react";
 
 interface ProductManagementViewProps {
   products: Product[];
   settings: ShopSettings;
   onSaveProduct: (
-    productData: Partial<Product> & { name: string; barcode: string; purchasePrice: number; sellingPrice: number; quantity: number },
+    productData: Partial<Product> & {
+      name: string;
+      barcode: string;
+      purchasePrice: number;
+      sellingPrice: number;
+      quantity: number;
+    },
   ) => Promise<string>;
   onRetryProductErpSync: (productId: string) => Promise<string>;
   onDeleteProduct: (id: string) => void | Promise<void>;
@@ -60,25 +66,35 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
   onDeleteProduct,
   onOpenBarcodeGenerator,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const [filterType, setFilterType] = useState<
-    'all' | 'available' | 'sold_out' | 'low' | 'out' | 'not_in_erp'
-  >('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+    "all" | "available" | "sold_out" | "low" | "out" | "not_in_erp"
+  >("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 50;
 
   // ERP Sync and Action states
   const [isSyncing, setIsSyncing] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
-  const [togglingProductId, setTogglingProductId] = useState<string | null>(null);
-  const [retryingProductId, setRetryingProductId] = useState<string | null>(null);
+  const [togglingProductId, setTogglingProductId] = useState<string | null>(
+    null,
+  );
+  const [retryingProductId, setRetryingProductId] = useState<string | null>(
+    null,
+  );
   const [isSavingProduct, setIsSavingProduct] = useState(false);
-  const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
+  const [toastMessage, setToastMessage] = useState<{
+    text: string;
+    type: "success" | "error" | "info";
+  } | null>(null);
 
-  const showToast = (text: string, type: 'success' | 'error' | 'info' = 'info') => {
+  const showToast = (
+    text: string,
+    type: "success" | "error" | "info" = "info",
+  ) => {
     setToastMessage({ text, type });
     setTimeout(() => {
       setToastMessage(null);
@@ -94,35 +110,41 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-  const [erpCategories, setErpCategories] = useState<ErpProductCategoryOption[]>([]);
-  const [erpDepartments, setErpDepartments] = useState<ErpDepartmentOption[]>([]);
-  const [erpProductTypeName, setErpProductTypeName] = useState<string>('');
+  const [erpCategories, setErpCategories] = useState<
+    ErpProductCategoryOption[]
+  >([]);
+  const [erpDepartments, setErpDepartments] = useState<ErpDepartmentOption[]>(
+    [],
+  );
+  const [erpProductTypeName, setErpProductTypeName] = useState<string>("");
   const [loadingErpMaster, setLoadingErpMaster] = useState(false);
 
   const [formData, setFormData] = useState({
-    name: '',
-    category: 'Retail',
-    erpCategoryId: '',
-    erpDepartmentId: '',
-    barcode: '',
-    purchasePrice: '',
-    sellingPrice: '',
-    quantity: '',
-    supplierName: '',
-    expiryDate: '',
-    unit: 'pcs',
+    name: "",
+    category: "Retail",
+    erpCategoryId: "",
+    erpDepartmentId: "",
+    barcode: "",
+    purchasePrice: "",
+    sellingPrice: "",
+    quantity: "",
+    supplierName: "",
+    expiryDate: "",
+    unit: "pcs",
   });
 
   const loadErpMasterForForm = (forceRefresh = false) => {
     setLoadingErpMaster(true);
     return FlowBMasterDataService.refreshMasterData(forceRefresh)
-      .then(cache => {
+      .then((cache) => {
         const categories = FlowBMasterDataService.getCachedCategories();
         const departments = FlowBMasterDataService.getCachedDepartments();
         setErpCategories(categories);
         setErpDepartments(departments);
-        setErpProductTypeName(FlowBMasterDataService.getCachedProductTypeName() || '');
-        setFormData(prev => {
+        setErpProductTypeName(
+          FlowBMasterDataService.getCachedProductTypeName() || "",
+        );
+        setFormData((prev) => {
           const next = { ...prev };
           if (!next.erpCategoryId && categories[0]?.id) {
             next.erpCategoryId = categories[0].id;
@@ -149,7 +171,7 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
     if (!isModalOpen) return;
     let cancelled = false;
     const cachedCats = FlowBMasterDataService.getCachedCategories();
-    void loadErpMasterForForm(cachedCats.length === 0).then(categories => {
+    void loadErpMasterForForm(cachedCats.length === 0).then((categories) => {
       if (cancelled) return;
       if (categories.length === 0 && navigator.onLine) {
         void loadErpMasterForForm(true);
@@ -160,27 +182,30 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
     };
   }, [isModalOpen]);
 
-  const currency = settings.currencySymbol || 'Rp';
+  const currency = settings.currencySymbol || "Rp";
 
-  const categories = useMemo(() => ['All', ...Array.from(new Set(products.map(p => p.category)))], [products]);
+  const categories = useMemo(
+    () => ["All", ...Array.from(new Set(products.map((p) => p.category)))],
+    [products],
+  );
 
   const notInErpCount = useMemo(
-    () => products.filter(p => productNeedsErpPush(p)).length,
+    () => products.filter((p) => productNeedsErpPush(p)).length,
     [products],
   );
 
   // Handle Sync from ERP Cloud (GET /products/all-type?outlet_id=&sales_channel=retail)
   const handleExportCatalogJson = () => {
     const blob = new Blob([JSON.stringify(sqliteDB.getProducts(), null, 2)], {
-      type: 'application/json',
+      type: "application/json",
     });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = `en-retail-pos-products-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Export katalog lokal (JSON) diunduh.', 'success');
+    showToast("Export katalog lokal (JSON) diunduh.", "success");
   };
 
   const handleSyncFromErp = async () => {
@@ -189,24 +214,36 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
       const res = await ProductApiService.fetchRetailProducts();
       setIsOnline(!res.isOffline);
       if (res.isOffline) {
-        showToast('Koneksi ERP terputus. Menggunakan katalog lokal SQLite.', 'error');
+        showToast(
+          "Koneksi ERP terputus. Menggunakan katalog lokal SQLite.",
+          "error",
+        );
       } else {
         const flush = await ErpProductSyncService.flushOutbox(
-          id => sqliteDB.getProductById(id),
+          (id) => sqliteDB.getProductById(id),
           (id, patch) => sqliteDB.updateProductSyncMeta(id, patch),
           () => sqliteDB.getProducts(),
         );
-        const catalogPush = await pushCatalogProductsToErp(sqliteDB.getProducts(), (id, patch) =>
-          sqliteDB.updateProductSyncMeta(id, patch),
+        const catalogPush = await pushCatalogProductsToErp(
+          sqliteDB.getProducts(),
+          (id, patch) => sqliteDB.updateProductSyncMeta(id, patch),
         );
         const extraParts: string[] = [];
         if (flush.processed > 0) extraParts.push(`${flush.processed} Flow B`);
-        if (catalogPush.pushed > 0) extraParts.push(`${catalogPush.pushed} harga/stok ke ERP`);
-        const extra = extraParts.length > 0 ? ` · Push: ${extraParts.join(', ')}` : '';
-        showToast(`Sinkronisasi berhasil! ${res.count} produk retail dimuat dari ERP Cloud.${extra}`, 'success');
+        if (catalogPush.pushed > 0)
+          extraParts.push(`${catalogPush.pushed} harga/stok ke ERP`);
+        const extra =
+          extraParts.length > 0 ? ` · Push: ${extraParts.join(", ")}` : "";
+        showToast(
+          `Sinkronisasi berhasil! ${res.count} produk retail dimuat dari ERP Cloud.${extra}`,
+          "success",
+        );
       }
     } catch (err: any) {
-      showToast(`Gagal sinkronisasi ERP: ${err?.message || 'Koneksi bermasalah'}`, 'error');
+      showToast(
+        `Gagal sinkronisasi ERP: ${err?.message || "Koneksi bermasalah"}`,
+        "error",
+      );
     } finally {
       setIsSyncing(false);
     }
@@ -219,11 +256,13 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
       const lower = message.toLowerCase();
       showToast(
         message,
-        lower.includes('gagal') || lower.includes('belum') ? 'error' : 'success',
+        lower.includes("gagal") || lower.includes("belum")
+          ? "error"
+          : "success",
       );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal push ke ERP.';
-      showToast(msg, 'error');
+      const msg = err instanceof Error ? err.message : "Gagal push ke ERP.";
+      showToast(msg, "error");
     } finally {
       setRetryingProductId(null);
     }
@@ -235,9 +274,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
 
     try {
       const res = await ProductApiService.toggleSoldOut(product.id, nextStatus);
-      showToast(res.message, res.success ? 'success' : 'error');
+      showToast(res.message, res.success ? "success" : "error");
     } catch (err: any) {
-      showToast(`Gagal mengubah status: ${err?.message || 'Error'}`, 'error');
+      showToast(`Gagal mengubah status: ${err?.message || "Error"}`, "error");
     } finally {
       setTogglingProductId(null);
     }
@@ -246,17 +285,17 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
   const handleOpenAddModal = () => {
     setEditingProduct(null);
     setFormData({
-      name: '',
-      category: 'Retail',
-      erpCategoryId: '',
-      erpDepartmentId: '',
+      name: "",
+      category: "Retail",
+      erpCategoryId: "",
+      erpDepartmentId: "",
       barcode: `${Math.floor(8900000000000 + Math.random() * 90000000000)}`,
-      purchasePrice: '',
-      sellingPrice: '',
-      quantity: '',
-      supplierName: '',
-      expiryDate: '',
-      unit: 'pcs',
+      purchasePrice: "",
+      sellingPrice: "",
+      quantity: "",
+      supplierName: "",
+      expiryDate: "",
+      unit: "pcs",
     });
     setIsModalOpen(true);
   };
@@ -266,38 +305,44 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
     setFormData({
       name: product.name,
       category: product.category,
-      erpCategoryId: product.erpCategoryId || '',
-      erpDepartmentId: product.erpDepartmentId || '',
+      erpCategoryId: product.erpCategoryId || "",
+      erpDepartmentId: product.erpDepartmentId || "",
       barcode: product.barcode,
       purchasePrice: product.purchasePrice.toString(),
       sellingPrice: product.sellingPrice.toString(),
       quantity: product.quantity.toString(),
-      supplierName: product.supplierName || '',
-      expiryDate: product.expiryDate || '',
-      unit: product.unit || 'pcs',
+      supplierName: product.supplierName || "",
+      expiryDate: product.expiryDate || "",
+      unit: product.unit || "pcs",
     });
     setIsModalOpen(true);
   };
 
   const handleGenerateBarcode = () => {
     const randomBarcode = `${Math.floor(8900000000000 + Math.random() * 90000000000)}`;
-    setFormData(prev => ({ ...prev, barcode: randomBarcode }));
+    setFormData((prev) => ({ ...prev, barcode: randomBarcode }));
   };
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = formData.name.trim();
-    if (!trimmedName || !formData.barcode?.trim() || !formData.purchasePrice || !formData.sellingPrice || !formData.quantity) {
-      alert('Mohon lengkapi seluruh field wajib produk.');
+    if (
+      !trimmedName ||
+      !formData.barcode?.trim() ||
+      !formData.purchasePrice ||
+      !formData.sellingPrice ||
+      !formData.quantity
+    ) {
+      alert("Mohon lengkapi seluruh field wajib produk.");
       return;
     }
     if (erpCategories.length > 0 && !formData.erpCategoryId) {
-      alert('Pilih kategori produk (master).');
+      alert("Pilih kategori produk (master).");
       return;
     }
     if (navigator.onLine && !editingProduct) {
       if (erpDepartments.length > 0 && !formData.erpDepartmentId) {
-        alert('Pilih department — wajib untuk mendaftarkan produk baru.');
+        alert("Pilih department — wajib untuk mendaftarkan produk baru.");
         return;
       }
       if (formData.erpDepartmentId) {
@@ -307,30 +352,38 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
         erpCategoryId: formData.erpCategoryId,
         erpDepartmentId: formData.erpDepartmentId,
       });
-      if (issues.some(i => i.includes('Kategori produk'))) {
+      if (issues.some((i) => i.includes("Kategori produk"))) {
         await loadErpMasterForForm(true);
         const autoCat =
-          formData.erpCategoryId || FlowBMasterDataService.getCachedCategories()[0]?.id || '';
+          formData.erpCategoryId ||
+          FlowBMasterDataService.getCachedCategories()[0]?.id ||
+          "";
         issues = await FlowBMasterDataService.diagnoseFlowB({
           erpCategoryId: autoCat,
           erpDepartmentId: formData.erpDepartmentId,
         });
         if (issues.length === 0 && autoCat && !formData.erpCategoryId) {
-          setFormData(prev => ({
+          setFormData((prev) => ({
             ...prev,
             erpCategoryId: autoCat,
-            category: FlowBMasterDataService.getCachedCategories().find(c => c.id === autoCat)?.name || prev.category,
+            category:
+              FlowBMasterDataService.getCachedCategories().find(
+                (c) => c.id === autoCat,
+              )?.name || prev.category,
           }));
         }
       }
       if (issues.length > 0) {
-        alert(`Data master produk belum lengkap:\n\n• ${issues.join('\n• ')}`);
+        alert(`Data master produk belum lengkap:\n\n• ${issues.join("\n• ")}`);
         return;
       }
     }
 
     const barcodeNorm = formData.barcode.trim().toUpperCase();
-    const duplicate = sqliteDB.findProductByBarcode(barcodeNorm, editingProduct?.id);
+    const duplicate = sqliteDB.findProductByBarcode(
+      barcodeNorm,
+      editingProduct?.id,
+    );
     if (duplicate) {
       alert(
         `Barcode "${barcodeNorm}" sudah dipakai produk "${duplicate.name}".\n\nSatu barcode hanya untuk satu produk agar scan POS tidak ambigu.`,
@@ -339,9 +392,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
     }
 
     const categoryLabel =
-      erpCategories.find(c => c.id === formData.erpCategoryId)?.name ||
+      erpCategories.find((c) => c.id === formData.erpCategoryId)?.name ||
       formData.category ||
-      'Retail';
+      "Retail";
 
     setIsSavingProduct(true);
     try {
@@ -361,11 +414,15 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
       });
       setIsModalOpen(false);
       const lower = message.toLowerCase();
-      const isError = lower.includes('gagal') || lower.includes('belum siap') || lower.includes('belum dikonfigurasi');
-      showToast(message, isError ? 'error' : 'success');
+      const isError =
+        lower.includes("gagal") ||
+        lower.includes("belum siap") ||
+        lower.includes("belum dikonfigurasi");
+      showToast(message, isError ? "error" : "success");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal menyimpan produk.';
-      showToast(msg, 'error');
+      const msg =
+        err instanceof Error ? err.message : "Gagal menyimpan produk.";
+      showToast(msg, "error");
     } finally {
       setIsSavingProduct(false);
     }
@@ -377,23 +434,23 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
     const queryTokens = rawQuery ? rawQuery.split(/\s+/).filter(Boolean) : [];
     const lowStockThreshold = settings.lowStockThreshold || 10;
 
-    return products.filter(p => {
+    return products.filter((p) => {
       // 1. Category Filter
-      if (selectedCategory !== 'All' && p.category !== selectedCategory) {
+      if (selectedCategory !== "All" && p.category !== selectedCategory) {
         return false;
       }
 
       // 2. Status & Stock Filter
-      if (filterType === 'available') {
+      if (filterType === "available") {
         if (p.isSoldOut || p.quantity <= 0) return false;
-      } else if (filterType === 'sold_out') {
+      } else if (filterType === "sold_out") {
         if (!p.isSoldOut) return false;
-      } else if (filterType === 'low') {
+      } else if (filterType === "low") {
         const threshold = p.minStockLevel || lowStockThreshold;
         if (p.quantity <= 0 || p.quantity > threshold) return false;
-      } else if (filterType === 'out') {
+      } else if (filterType === "out") {
         if (p.quantity > 0) return false;
-      } else if (filterType === 'not_in_erp') {
+      } else if (filterType === "not_in_erp") {
         if (!productNeedsErpPush(p)) return false;
       }
 
@@ -402,15 +459,15 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
 
       const resolvedBarcode = resolveProductBarcode(p);
       const searchableTerms: string[] = [
-        p.name || '',
-        p.barcode || '',
+        p.name || "",
+        p.barcode || "",
         resolvedBarcode,
-        p.id || '',
-        p.sku || '',
-        p.category || '',
-        p.supplierName || '',
-        p.shelfLocation || '',
-        p.unit || '',
+        p.id || "",
+        p.sku || "",
+        p.category || "",
+        p.supplierName || "",
+        p.shelfLocation || "",
+        p.unit || "",
       ];
 
       if (p.variants && p.variants.length > 0) {
@@ -420,10 +477,16 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
         }
       }
 
-      const combinedText = searchableTerms.join(' ').toLowerCase();
-      return queryTokens.every(token => combinedText.includes(token));
+      const combinedText = searchableTerms.join(" ").toLowerCase();
+      return queryTokens.every((token) => combinedText.includes(token));
     });
-  }, [products, deferredSearchQuery, selectedCategory, filterType, settings.lowStockThreshold]);
+  }, [
+    products,
+    deferredSearchQuery,
+    selectedCategory,
+    filterType,
+    settings.lowStockThreshold,
+  ]);
 
   // Paginated slice for fast, non-laggy DOM rendering
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage) || 1;
@@ -435,18 +498,26 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
-
       {/* Toast Notification */}
       {toastMessage && (
-        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2 text-xs font-semibold animate-in fade-in slide-in-from-top-4 ${toastMessage.type === 'success'
-          ? 'bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950 dark:border-emerald-700 dark:text-emerald-200'
-          : toastMessage.type === 'error'
-            ? 'bg-rose-50 border-rose-300 text-rose-800 dark:bg-rose-950 dark:border-rose-700 dark:text-rose-200'
-            : 'bg-sky-50 border-sky-300 text-sky-800 dark:bg-sky-950 dark:border-sky-700 dark:text-sky-200'
-          }`}>
-          {toastMessage.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-          {toastMessage.type === 'error' && <AlertCircle className="w-4 h-4 text-rose-600" />}
-          {toastMessage.type === 'info' && <Info className="w-4 h-4 text-sky-600" />}
+        <div
+          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2 text-xs font-semibold animate-in fade-in slide-in-from-top-4 ${
+            toastMessage.type === "success"
+              ? "bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950 dark:border-emerald-700 dark:text-emerald-200"
+              : toastMessage.type === "error"
+                ? "bg-rose-50 border-rose-300 text-rose-800 dark:bg-rose-950 dark:border-rose-700 dark:text-rose-200"
+                : "bg-sky-50 border-sky-300 text-sky-800 dark:bg-sky-950 dark:border-sky-700 dark:text-sky-200"
+          }`}
+        >
+          {toastMessage.type === "success" && (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          )}
+          {toastMessage.type === "error" && (
+            <AlertCircle className="w-4 h-4 text-rose-600" />
+          )}
+          {toastMessage.type === "info" && (
+            <Info className="w-4 h-4 text-sky-600" />
+          )}
           <span>{toastMessage.text}</span>
         </div>
       )}
@@ -457,18 +528,30 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
           <div className="flex items-center gap-3">
             <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
               <Package className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              Katalog Produk & Ketersediaan ({filteredProducts.length !== products.length ? `${filteredProducts.length} dari ${products.length}` : products.length} SKUs)
+              Katalog Produk & Ketersediaan (
+              {filteredProducts.length !== products.length
+                ? `${filteredProducts.length} dari ${products.length}`
+                : products.length}{" "}
+              SKUs)
             </h2>
-            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 ${isOnline
-              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
-              : 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
-              }`}>
-              {isOnline ? <Server className="w-3 h-3" /> : <Database className="w-3 h-3" />}
-              {isOnline ? 'ERP Online' : 'Offline Cache'}
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 ${
+                isOnline
+                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700"
+                  : "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-700"
+              }`}
+            >
+              {isOnline ? (
+                <Server className="w-3 h-3" />
+              ) : (
+                <Database className="w-3 h-3" />
+              )}
+              {isOnline ? "ERP Online" : "Offline Cache"}
             </span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Pantau stok retail, cetak barcode label, dan tandai status ketersediaan (Sold Out) langsung ke ERP Cloud.
+            Pantau stok retail, cetak barcode label, dan tandai status
+            ketersediaan (Sold Out) langsung ke ERP Cloud.
           </p>
         </div>
 
@@ -489,8 +572,12 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
             className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-xl font-semibold text-xs flex items-center gap-2 border border-slate-200 dark:border-slate-600 transition"
             title="Tarik katalog produk retail terbaru dari ERP Cloud (GET /products/all-type)"
           >
-            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-emerald-600' : 'text-slate-500'}`} />
-            <span>{isSyncing ? 'Sinkronisasi ERP...' : 'Sync Katalog ERP'}</span>
+            <RefreshCw
+              className={`w-4 h-4 ${isSyncing ? "animate-spin text-emerald-600" : "text-slate-500"}`}
+            />
+            <span>
+              {isSyncing ? "Sinkronisasi ERP..." : "Sync Katalog ERP"}
+            </span>
           </button>
 
           {/* Add Product Button */}
@@ -509,11 +596,19 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
         <Info className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />
         <div className="space-y-1">
           <div className="font-bold flex items-center gap-1.5">
-            <span>Katalog Master Produk Terpusat di ERP Cloud (`/products`)</span>
+            <span>
+              Katalog Master Produk Terpusat di ERP Cloud (`/products`)
+            </span>
           </div>
           <p className="text-[11px] text-sky-800 dark:text-sky-300 leading-relaxed">
-            Data master produk (SKU, nama resmi, harga dasar, formula akuntansi) dikelola secara terpusat oleh Admin Backoffice ERP.
-            Terminal POS retail membaca katalog resmi (`GET /products/all-type`), menandai <strong>Sold Out</strong> ke ERP, dan saat Anda ubah <strong>harga jual, HPP, stok, nama, atau barcode</strong> lalu simpan, POS mengirim <strong>PUT /products/:id</strong> ke API ERP (environment <code>VITE_API_URL</code>). Penerimaan besar tetap lewat <strong>Stok Masuk / GR</strong>.
+            Data master produk (SKU, nama resmi, harga dasar, formula akuntansi)
+            dikelola secara terpusat oleh Admin Backoffice ERP. Terminal POS
+            retail membaca katalog resmi (`GET /products/all-type`), menandai{" "}
+            <strong>Sold Out</strong> ke ERP, dan saat Anda ubah{" "}
+            <strong>harga jual, HPP, stok, nama, atau barcode</strong> lalu
+            simpan, POS mengirim <strong>PUT /products/:id</strong> ke API ERP
+            (environment <code>VITE_API_URL</code>). Penerimaan besar tetap
+            lewat <strong>Stok Masuk / GR</strong>.
           </p>
         </div>
       </div>
@@ -521,7 +616,6 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
       {/* Filter and Search Bar */}
       <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row items-center gap-3 justify-between">
-
           {/* Search Input */}
           <div className="relative w-full md:w-96">
             <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
@@ -529,13 +623,13 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
               type="text"
               placeholder="Cari nama barang, barcode, SKU, atau kategori..."
               value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
+              onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-9 pr-9 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs focus:ring-2 focus:ring-emerald-500 outline-none font-medium"
             />
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => setSearchQuery("")}
                 className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
                 title="Clear Search"
               >
@@ -547,82 +641,91 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
           {/* Quick Filter Buttons */}
           <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto">
             <button
-              onClick={() => setFilterType('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${filterType === 'all'
-                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                }`}
+              onClick={() => setFilterType("all")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${
+                filterType === "all"
+                  ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900"
+                  : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
+              }`}
             >
               Semua ({products.length})
             </button>
 
             <button
-              onClick={() => setFilterType('available')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${filterType === 'available'
-                ? 'bg-emerald-600 text-white'
-                : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                }`}
+              onClick={() => setFilterType("available")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${
+                filterType === "available"
+                  ? "bg-emerald-600 text-white"
+                  : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+              }`}
             >
-              Tersedia ({products.filter(p => !p.isSoldOut && p.quantity > 0).length})
+              Tersedia (
+              {products.filter((p) => !p.isSoldOut && p.quantity > 0).length})
             </button>
 
             <button
-              onClick={() => setFilterType('sold_out')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${filterType === 'sold_out'
-                ? 'bg-rose-600 text-white'
-                : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                }`}
+              onClick={() => setFilterType("sold_out")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${
+                filterType === "sold_out"
+                  ? "bg-rose-600 text-white"
+                  : "bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
+              }`}
             >
-              Sold Out ({products.filter(p => p.isSoldOut).length})
+              Sold Out ({products.filter((p) => p.isSoldOut).length})
             </button>
 
             <button
-              onClick={() => setFilterType('low')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${filterType === 'low'
-                ? 'bg-amber-600 text-white'
-                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                }`}
+              onClick={() => setFilterType("low")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${
+                filterType === "low"
+                  ? "bg-amber-600 text-white"
+                  : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+              }`}
             >
               Stok Menipis
             </button>
 
             <button
-              onClick={() => setFilterType('out')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${filterType === 'out'
-                ? 'bg-red-600 text-white'
-                : 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800'
-                }`}
+              onClick={() => setFilterType("out")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition ${
+                filterType === "out"
+                  ? "bg-red-600 text-white"
+                  : "bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800"
+              }`}
             >
               Stok Kosong
             </button>
 
             <button
               type="button"
-              onClick={() => setFilterType('not_in_erp')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition shrink-0 flex items-center gap-1 ${filterType === 'not_in_erp'
-                ? 'bg-amber-600 text-white'
-                : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                }`}
+              onClick={() => setFilterType("not_in_erp")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition shrink-0 flex items-center gap-1 ${
+                filterType === "not_in_erp"
+                  ? "bg-amber-600 text-white"
+                  : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
+              }`}
               title="Produk lokal (PRD-) yang belum terdaftar atau gagal sync ke ERP"
             >
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               Belum di ERP ({notInErpCount})
             </button>
           </div>
-
         </div>
 
         {/* Category Filter */}
         <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-slate-100 dark:border-slate-700/60 scrollbar-none">
-          <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold uppercase mr-1">Kategori:</span>
-          {categories.map(cat => (
+          <span className="text-xs text-slate-400 dark:text-slate-500 font-semibold uppercase mr-1">
+            Kategori:
+          </span>
+          {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${selectedCategory === cat
-                ? 'bg-emerald-600 text-white font-semibold'
-                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
-                }`}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                selectedCategory === cat
+                  ? "bg-emerald-600 text-white font-semibold"
+                  : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200"
+              }`}
             >
               {cat}
             </button>
@@ -650,20 +753,35 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60 text-xs">
               {paginatedProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-12 text-slate-400 dark:text-slate-500">
+                  <td
+                    colSpan={9}
+                    className="text-center py-12 text-slate-400 dark:text-slate-500"
+                  >
                     Tidak ada produk yang cocok dengan pencarian / filter.
                   </td>
                 </tr>
               ) : (
-                paginatedProducts.map(p => {
-                  const marginPercent = p.sellingPrice > 0 ? Math.round(((p.sellingPrice - p.purchasePrice) / p.sellingPrice) * 100) : 0;
-                  const isLow = p.quantity <= (p.minStockLevel || settings.lowStockThreshold);
+                paginatedProducts.map((p) => {
+                  const marginPercent =
+                    p.sellingPrice > 0
+                      ? Math.round(
+                          ((p.sellingPrice - p.purchasePrice) /
+                            p.sellingPrice) *
+                            100,
+                        )
+                      : 0;
+                  const isLow =
+                    p.quantity <=
+                    (p.minStockLevel || settings.lowStockThreshold);
                   const isOut = p.quantity <= 0;
                   const isToggling = togglingProductId === p.id;
                   const displayBarcode = resolveProductBarcode(p);
 
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                    <tr
+                      key={p.id}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition"
+                    >
                       <td className="p-3.5">
                         <div className="font-mono font-bold text-slate-800 dark:text-slate-100 text-xs flex items-center gap-1.5">
                           <Barcode className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -674,13 +792,16 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                             SKU: {p.sku}
                           </div>
                         )}
-                        <div className="text-[9px] font-mono text-slate-400/60 truncate max-w-[140px] mt-0.5" title={p.erpProductId || p.id}>
+                        <div
+                          className="text-[9px] font-mono text-slate-400/60 truncate max-w-[140px] mt-0.5"
+                          title={p.erpProductId || p.id}
+                        >
                           ID: {p.id}
                         </div>
                         {productNeedsErpPush(p) && (
                           <div
                             className="text-[9px] font-bold text-amber-700 dark:text-amber-300 mt-1 flex items-center gap-0.5"
-                            title={p.syncError || 'Belum terdaftar di ERP'}
+                            title={p.syncError || "Belum terdaftar di ERP"}
                           >
                             <AlertCircle className="w-3 h-3 shrink-0" />
                             Belum di ERP
@@ -711,11 +832,13 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                       </td>
 
                       <td className="p-3.5 text-right font-mono text-slate-600 dark:text-slate-400">
-                        {currency} {Number(p.purchasePrice || 0).toLocaleString('id-ID')}
+                        {currency}{" "}
+                        {Number(p.purchasePrice || 0).toLocaleString("id-ID")}
                       </td>
 
                       <td className="p-3.5 text-right font-mono font-bold text-slate-900 dark:text-slate-100">
-                        {currency} {Number(p.sellingPrice || 0).toLocaleString('id-ID')}
+                        {currency}{" "}
+                        {Number(p.sellingPrice || 0).toLocaleString("id-ID")}
                       </td>
 
                       <td className="p-3.5 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400">
@@ -723,13 +846,16 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                       </td>
 
                       <td className="p-3.5 text-center">
-                        <span className={`px-2.5 py-1 rounded-full font-mono font-bold text-xs ${isOut
-                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                          : isLow
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          }`}>
-                          {p.quantity} {p.unit || 'pcs'}
+                        <span
+                          className={`px-2.5 py-1 rounded-full font-mono font-bold text-xs ${
+                            isOut
+                              ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
+                              : isLow
+                                ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                                : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                          }`}
+                        >
+                          {p.quantity} {p.unit || "pcs"}
                         </span>
                       </td>
 
@@ -739,10 +865,11 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                           type="button"
                           onClick={() => handleToggleSoldOut(p)}
                           disabled={isToggling}
-                          className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1.5 mx-auto border ${p.isSoldOut
-                            ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800'
-                            }`}
+                          className={`px-3 py-1.5 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1.5 mx-auto border ${
+                            p.isSoldOut
+                              ? "bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800"
+                              : "bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800"
+                          }`}
                           title="Klik untuk mengubah status Sold Out di ERP"
                         >
                           {isToggling ? (
@@ -752,7 +879,7 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                           ) : (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                           )}
-                          <span>{p.isSoldOut ? 'Sold Out' : 'Tersedia'}</span>
+                          <span>{p.isSoldOut ? "Sold Out" : "Tersedia"}</span>
                         </button>
                       </td>
 
@@ -792,7 +919,11 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
 
                           <button
                             onClick={() => {
-                              if (confirm(`Hapus produk "${p.name}" dari katalog lokal POS?`)) {
+                              if (
+                                confirm(
+                                  `Hapus produk "${p.name}" dari katalog lokal POS?`,
+                                )
+                              ) {
                                 void Promise.resolve(onDeleteProduct(p.id));
                               }
                             }}
@@ -816,11 +947,23 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
       {filteredProducts.length > itemsPerPage && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs">
           <div className="text-xs text-slate-500 dark:text-slate-400">
-            Menampilkan <span className="font-semibold text-slate-800 dark:text-slate-200">{(currentPage - 1) * itemsPerPage + 1}</span> - <span className="font-semibold text-slate-800 dark:text-slate-200">{Math.min(currentPage * itemsPerPage, filteredProducts.length)}</span> dari <span className="font-semibold text-slate-800 dark:text-slate-200">{filteredProducts.length}</span> produk
+            Menampilkan{" "}
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              {(currentPage - 1) * itemsPerPage + 1}
+            </span>{" "}
+            -{" "}
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              {Math.min(currentPage * itemsPerPage, filteredProducts.length)}
+            </span>{" "}
+            dari{" "}
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              {filteredProducts.length}
+            </span>{" "}
+            produk
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
               className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
               title="Halaman Sebelumnya"
@@ -831,7 +974,7 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
               Halaman {currentPage} dari {totalPages}
             </span>
             <button
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
               className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
               title="Halaman Berikutnya"
@@ -846,10 +989,11 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in duration-150 my-auto">
-
             <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
               <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">
-                {editingProduct ? 'Rincian & Edit Produk Lokal' : 'Tambah Produk Baru ke Inventory Lokal'}
+                {editingProduct
+                  ? "Rincian & Edit Produk Lokal"
+                  : "Tambah Produk Baru ke Inventory Lokal"}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -862,12 +1006,16 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
             <div className="p-3 mx-5 mt-4 bg-amber-50 dark:bg-amber-950/40 rounded-xl border border-amber-200 dark:border-amber-800/80 text-[11px] text-amber-900 dark:text-amber-200 flex items-start gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <strong>Catatan:</strong> SKU master resmi sebaiknya ditambah lewat Admin Backoffice. Dari POS, produk disimpan lokal lalu disinkronkan ke server pusat.
+                <strong>Catatan:</strong> SKU master resmi sebaiknya ditambah
+                lewat Admin Backoffice. Dari POS, produk disimpan lokal lalu
+                disinkronkan ke server pusat.
               </div>
             </div>
 
-            <form onSubmit={handleFormSubmit} className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
-
+            <form
+              onSubmit={handleFormSubmit}
+              className="p-5 space-y-4 max-h-[75vh] overflow-y-auto"
+            >
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Produk *
@@ -875,9 +1023,11 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                 <input
                   type="text"
                   required
-                  placeholder="e.g. EIGER Nature T-Shirt Black L"
+                  placeholder="e.g. Kaos Hitam L"
                   value={formData.name}
-                  onChange={e => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
                   className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -888,7 +1038,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                 </label>
                 <select
                   value={formData.unit}
-                  onChange={e => setFormData({ ...formData, unit: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, unit: e.target.value })
+                  }
                   className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs outline-none"
                 >
                   <option value="pcs">Pieces (pcs)</option>
@@ -902,21 +1054,27 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
               <div className="rounded-xl border border-sky-200 dark:border-sky-800/80 bg-sky-50/80 dark:bg-sky-950/30 p-3 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold text-sky-900 dark:text-sky-100 flex items-center gap-1.5">
-                    <Server className="w-3.5 h-3.5" /> Master produk (company ERIN)
+                    <Server className="w-3.5 h-3.5" /> Master produk
                   </span>
                   {loadingErpMaster && (
-                    <span className="text-[10px] text-sky-700 dark:text-sky-300">Memuat…</span>
+                    <span className="text-[10px] text-sky-700 dark:text-sky-300">
+                      Memuat…
+                    </span>
                   )}
                 </div>
                 {erpProductTypeName ? (
                   <p className="text-[10px] text-sky-800 dark:text-sky-200">
-                    Product type ERP: <strong>{erpProductTypeName}</strong> (otomatis dari{' '}
+                    Product type ERP: <strong>{erpProductTypeName}</strong>{" "}
+                    (otomatis dari{" "}
                     <span className="font-mono">GET /product-types</span>)
                   </p>
                 ) : null}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center justify-between gap-2">
-                    <span>Kategori retail (Eiger Mart) {erpCategories.length > 0 ? '*' : ''}</span>
+                    <span>
+                      Kategori retail (Retail POS){" "}
+                      {erpCategories.length > 0 ? "*" : ""}
+                    </span>
                     <button
                       type="button"
                       onClick={() => void loadErpMasterForForm(true)}
@@ -930,9 +1088,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                     <select
                       required
                       value={formData.erpCategoryId}
-                      onChange={e => {
+                      onChange={(e) => {
                         const id = e.target.value;
-                        const picked = erpCategories.find(c => c.id === id);
+                        const picked = erpCategories.find((c) => c.id === id);
                         setFormData({
                           ...formData,
                           erpCategoryId: id,
@@ -942,7 +1100,7 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                       className="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs outline-none focus:ring-2 focus:ring-sky-500"
                     >
                       <option value="">— Pilih kategori —</option>
-                      {erpCategories.map(c => (
+                      {erpCategories.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>
@@ -950,8 +1108,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                     </select>
                   ) : (
                     <p className="text-[10px] text-slate-600 dark:text-slate-400">
-                      Kategori diambil dari master produk company ERIN (Eiger Mart). Pastikan login + online, lalu
-                      klik <strong>Muat ulang</strong>.
+                      Kategori diambil dari master produk. Pastikan login +
+                      online, lalu klik{" "}
+                      <strong>Muat ulang</strong>.
                     </p>
                   )}
                 </div>
@@ -962,7 +1121,7 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                   {erpDepartments.length > 0 ? (
                     <select
                       value={formData.erpDepartmentId}
-                      onChange={e => {
+                      onChange={(e) => {
                         const id = e.target.value;
                         if (id) FlowBMasterDataService.setLastDepartmentId(id);
                         setFormData({ ...formData, erpDepartmentId: id });
@@ -970,7 +1129,7 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                       className="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs outline-none focus:ring-2 focus:ring-sky-500"
                     >
                       <option value="">— Otomatis / terakhir dipakai —</option>
-                      {erpDepartments.map(d => (
+                      {erpDepartments.map((d) => (
                         <option key={d.id} value={d.id}>
                           {d.name}
                         </option>
@@ -979,9 +1138,13 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                   ) : (
                     <p className="text-[10px] text-amber-800 dark:text-amber-200 flex items-start gap-1">
                       <Info className="w-3 h-3 shrink-0 mt-0.5" />
-                      Belum ada department untuk company ini — sinkron produk tetap{' '}
-                      <strong>pending</strong> sampai department tersedia atau env{' '}
-                      <code className="text-[9px]">VITE_FLOW_B_DEPARTMENT_ID</code> diisi.
+                      Belum ada department untuk company ini — sinkron produk
+                      tetap <strong>pending</strong> sampai department tersedia
+                      atau env{" "}
+                      <code className="text-[9px]">
+                        VITE_FLOW_B_DEPARTMENT_ID
+                      </code>{" "}
+                      diisi.
                     </p>
                   )}
                 </div>
@@ -1004,7 +1167,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                   required
                   placeholder="Scan USB barcode atau buat otomatis"
                   value={formData.barcode}
-                  onChange={e => setFormData({ ...formData, barcode: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, barcode: e.target.value })
+                  }
                   className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
@@ -1020,7 +1185,12 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                     required
                     placeholder="100000"
                     value={formData.purchasePrice}
-                    onChange={e => setFormData({ ...formData, purchasePrice: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        purchasePrice: e.target.value,
+                      })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-mono outline-none"
                   />
                 </div>
@@ -1035,7 +1205,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                     required
                     placeholder="150000"
                     value={formData.sellingPrice}
-                    onChange={e => setFormData({ ...formData, sellingPrice: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, sellingPrice: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-mono font-bold outline-none"
                   />
                 </div>
@@ -1049,7 +1221,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                     required
                     placeholder="50"
                     value={formData.quantity}
-                    onChange={e => setFormData({ ...formData, quantity: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, quantity: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs font-mono outline-none"
                   />
                 </div>
@@ -1062,9 +1236,11 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. EIGER Adventure Land"
+                    placeholder="e.g. PT. Contoh Supplier"
                     value={formData.supplierName}
-                    onChange={e => setFormData({ ...formData, supplierName: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, supplierName: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs outline-none"
                   />
                 </div>
@@ -1076,7 +1252,9 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                   <input
                     type="date"
                     value={formData.expiryDate}
-                    onChange={e => setFormData({ ...formData, expiryDate: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, expiryDate: e.target.value })
+                    }
                     className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-xs outline-none"
                   />
                 </div>
@@ -1102,17 +1280,14 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                       Menyimpan…
                     </>
                   ) : (
-                    'Simpan Produk'
+                    "Simpan Produk"
                   )}
                 </button>
               </div>
-
             </form>
-
           </div>
         </div>
       )}
-
     </div>
   );
 };

@@ -9,13 +9,13 @@
  * Terminal mengutamakan VITE_OUTLET_ID aktif jika diset di env.
  */
 
-import { ERP_API_PATHS } from '../constants/erp-api-endpoints';
-import { Branch } from '../types';
-import { sqliteDB } from '../db/sqliteStorage';
-import { appLogger } from '../libs/appLogger';
-import { erpHttpRequest } from './erpHttpClient';
+import { ERP_API_PATHS } from "../constants/erp-api-endpoints";
+import { Branch } from "../types";
+import { sqliteDB } from "../db/sqliteStorage";
+import { appLogger } from "../libs/appLogger";
+import { erpHttpRequest } from "./erpHttpClient";
 
-const LOG = 'OutletApiService';
+const LOG = "OutletApiService";
 
 export interface ErpOutlet {
   id: string;
@@ -41,25 +41,28 @@ export interface OutletResolutionResult {
 }
 
 function getApiBaseUrl(): string {
-  const url = import.meta.env.VITE_API_URL || 'https://stag-api.eigeradventureland.dev/api';
-  return url.trim().replace(/\/$/, '');
+  const url =
+    import.meta.env.VITE_API_URL || "";
+  return url.trim().replace(/\/$/, "");
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   };
 
-  const appName = import.meta.env.VITE_EAL_APP_NAME || 'EALxEIGERMART';
-  const apiKey = import.meta.env.VITE_EAL_API_KEY || '$2b$10$fbVGi9hqFuLiVyXiAuVUYe';
-  const appKey = import.meta.env.VITE_EAL_APP_KEY || '306639e9-a6bf-4826-aaf3-de0c80f7ef86';
+  const appName = import.meta.env.VITE_EAL_APP_NAME || "RETAILPOS";
+  const apiKey =
+    import.meta.env.VITE_EAL_API_KEY || "$2b$10$fbVGi9hqFuLiVyXiAuVUYe";
+  const appKey =
+    import.meta.env.VITE_EAL_APP_KEY || "306639e9-a6bf-4826-aaf3-de0c80f7ef86";
 
-  if (appName) headers['app-name'] = appName;
-  if (apiKey) headers['api-key'] = apiKey;
-  if (appKey) headers['app-key'] = appKey;
+  if (appName) headers["app-name"] = appName;
+  if (apiKey) headers["api-key"] = apiKey;
+  if (appKey) headers["app-key"] = appKey;
 
-  let erpToken = localStorage.getItem('eal_erp_token');
-  let ssoToken = localStorage.getItem('eal_sso_token');
+  let erpToken = localStorage.getItem("eal_erp_token");
+  let ssoToken = localStorage.getItem("eal_sso_token");
 
   // Cek fallback token dari Electron safeStorage jika di localStorage belum tersedia
   if (!erpToken && !ssoToken) {
@@ -67,12 +70,14 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
       const win = window as any;
       const getStored =
         win.electronAPI?.sso?.getStoredToken ||
-        (win.electron?.invoke ? () => win.electron.invoke('get-stored-sso-token') : null);
+        (win.electron?.invoke
+          ? () => win.electron.invoke("get-stored-sso-token")
+          : null);
       if (getStored) {
         const stored = await getStored();
         if (stored) {
           ssoToken = stored;
-          localStorage.setItem('eal_sso_token', stored);
+          localStorage.setItem("eal_sso_token", stored);
         }
       }
     } catch (_) {}
@@ -80,45 +85,48 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 
   const token = erpToken || ssoToken;
   if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+    headers["Authorization"] = `Bearer ${token}`;
   }
 
   return headers;
 }
 
 /**
- * Adapter: Mengubah objek ERP Outlet menjadi objek Branch (POS Mart)
+ * Adapter: Mengubah objek ERP Outlet menjadi objek Branch (Retail POS)
  */
-export function adaptErpOutletToBranch(outlet: ErpOutlet, isPrimary = false): Branch {
-  const cleanName = outlet.name || 'Outlet EAL';
+export function adaptErpOutletToBranch(
+  outlet: ErpOutlet,
+  isPrimary = false,
+): Branch {
+  const cleanName = outlet.name || "Outlet EAL";
   let defaultCode = outlet.code;
   if (!defaultCode) {
     defaultCode = cleanName
-      .replace(/[^A-Za-z0-9]/g, '')
+      .replace(/[^A-Za-z0-9]/g, "")
       .slice(0, 6)
       .toUpperCase();
-    if (!defaultCode) defaultCode = 'OUTLET';
+    if (!defaultCode) defaultCode = "OUTLET";
   }
 
   return {
     id: outlet.id,
     name: cleanName,
     code: defaultCode,
-    address: outlet.address || '',
-    phone: outlet.phone || outlet.telephone || '',
+    address: outlet.address || "",
+    phone: outlet.phone || outlet.telephone || "",
     isPrimary: Boolean(isPrimary),
   };
 }
 
 export class OutletApiService {
-  private static readonly SELECTED_OUTLET_STORAGE_KEY = 'eal_selected_outlet';
+  private static readonly SELECTED_OUTLET_STORAGE_KEY = "eal_selected_outlet";
 
   /**
    * Mengambil VITE_OUTLET_ID dari environment terminal jika dikonfigurasi
    */
   public static getTerminalConfiguredOutletId(): string | null {
     const envVal = import.meta.env.VITE_OUTLET_ID?.trim();
-    return envVal && envVal !== '' ? envVal : null;
+    return envVal && envVal !== "" ? envVal : null;
   }
 
   /**
@@ -130,9 +138,9 @@ export class OutletApiService {
     const url = `${baseUrl}${ERP_API_PATHS.outlets.list}`;
     const headers = await getAuthHeaders();
 
-    appLogger.debug(LOG,'Fetching outlets from:', url);
+    appLogger.debug(LOG, "Fetching outlets from:", url);
     const response = await erpHttpRequest(url, {
-      method: 'GET',
+      method: "GET",
       headers,
     });
 
@@ -144,55 +152,62 @@ export class OutletApiService {
     const rawList = Array.isArray(json?.data)
       ? json.data
       : Array.isArray(json?.outlets)
-      ? json.outlets
-      : Array.isArray(json)
-      ? json
-      : [];
+        ? json.outlets
+        : Array.isArray(json)
+          ? json
+          : [];
 
-    return rawList.map((item: any): ErpOutlet => {
-      const name = item.outlet_name || item.name || item.title || 'Outlet';
-      return {
-        id: String(item.id || item.outlet_id || ''),
-        name,
-        code: item.code || item.outlet_code,
-        trx_prefix: item.trx_prefix || item.trxPrefix,
-        address: item.address || item.location,
-        phone: item.phone || item.telephone,
-        company_id: item.company_id,
-        parking_gate_id: item.parking_gate_id,
-        is_active: item.is_active !== false,
-        raw: item,
-      };
-    }).filter((o: ErpOutlet) => Boolean(o.id));
+    return rawList
+      .map((item: any): ErpOutlet => {
+        const name = item.outlet_name || item.name || item.title || "Outlet";
+        return {
+          id: String(item.id || item.outlet_id || ""),
+          name,
+          code: item.code || item.outlet_code,
+          trx_prefix: item.trx_prefix || item.trxPrefix,
+          address: item.address || item.location,
+          phone: item.phone || item.telephone,
+          company_id: item.company_id,
+          parking_gate_id: item.parking_gate_id,
+          is_active: item.is_active !== false,
+          raw: item,
+        };
+      })
+      .filter((o: ErpOutlet) => Boolean(o.id));
   }
 
   /**
    * 2. GET /outlets/:id
    * Mengambil detail outlet spesifik berdasarkan ID
    */
-  public static async fetchOutletById(outletId: string): Promise<ErpOutlet | null> {
+  public static async fetchOutletById(
+    outletId: string,
+  ): Promise<ErpOutlet | null> {
     if (!outletId?.trim()) return null;
 
     const baseUrl = getApiBaseUrl();
     const url = `${baseUrl}${ERP_API_PATHS.outlets.byId(outletId)}`;
     const headers = await getAuthHeaders();
 
-    appLogger.debug(LOG,'Fetching outlet by ID from:', url);
+    appLogger.debug(LOG, "Fetching outlet by ID from:", url);
     const response = await erpHttpRequest(url, {
-      method: 'GET',
+      method: "GET",
       headers,
     });
 
     if (!response.ok) {
-      appLogger.warn(LOG,`Outlet ${outletId} tidak ditemukan (HTTP ${response.status})`);
+      appLogger.warn(
+        LOG,
+        `Outlet ${outletId} tidak ditemukan (HTTP ${response.status})`,
+      );
       return null;
     }
 
     const json = await response.json();
     const data = json?.data || json?.outlet || json;
-    if (!data || typeof data !== 'object') return null;
+    if (!data || typeof data !== "object") return null;
 
-    const name = data.outlet_name || data.name || data.title || 'Outlet';
+    const name = data.outlet_name || data.name || data.title || "Outlet";
     return {
       id: String(data.id || data.outlet_id || outletId),
       name,
@@ -208,7 +223,7 @@ export class OutletApiService {
   }
 
   private static applyOutletTrxPrefixToSettings(outlet: ErpOutlet): void {
-    const trxPrefix = (outlet.trx_prefix || outlet.code || 'EMP01').trim();
+    const trxPrefix = (outlet.trx_prefix || outlet.code || "EMP01").trim();
     const current = sqliteDB.getSettings();
     sqliteDB.saveSettings({
       ...current,
@@ -223,7 +238,10 @@ export class OutletApiService {
   /**
    * Mengadaptasikan dan menyinkronkan seluruh outlet ERP ke dalam daftar Branch di SQLite lokal
    */
-  public static syncOutletsToBranches(outlets: ErpOutlet[], activeOutletId?: string): Branch[] {
+  public static syncOutletsToBranches(
+    outlets: ErpOutlet[],
+    activeOutletId?: string,
+  ): Branch[] {
     if (!outlets || outlets.length === 0) {
       return sqliteDB.getBranches();
     }
@@ -251,12 +269,18 @@ export class OutletApiService {
   public static selectAndActivateOutlet(outlet: ErpOutlet): void {
     if (!outlet || !outlet.id) return;
 
-    appLogger.debug(LOG,`Mengaktifkan outlet terminal: ${outlet.name} (${outlet.id})`);
+    appLogger.debug(
+      LOG,
+      `Mengaktifkan outlet terminal: ${outlet.name} (${outlet.id})`,
+    );
 
-    // 1. Simpan ke LocalStorage (+ company ERIN untuk scope API Purchasing)
-    localStorage.setItem(this.SELECTED_OUTLET_STORAGE_KEY, JSON.stringify(outlet));
+    // 1. Simpan ke LocalStorage (+ company id untuk scope API Purchasing)
+    localStorage.setItem(
+      this.SELECTED_OUTLET_STORAGE_KEY,
+      JSON.stringify(outlet),
+    );
     if (outlet.company_id?.trim()) {
-      localStorage.setItem('eal_company_id', outlet.company_id.trim());
+      localStorage.setItem("eal_company_id", outlet.company_id.trim());
     }
 
     // 2. Adaptasikan ke Branch & simpan ke SQLite
@@ -274,8 +298,8 @@ export class OutletApiService {
     }
 
     // 4. Trigger events agar seluruh komponen UI bereaksi
-    window.dispatchEvent(new CustomEvent('outlet_changed', { detail: outlet }));
-    window.dispatchEvent(new Event('user_session_changed'));
+    window.dispatchEvent(new CustomEvent("outlet_changed", { detail: outlet }));
+    window.dispatchEvent(new Event("user_session_changed"));
   }
 
   /**
@@ -286,7 +310,8 @@ export class OutletApiService {
    * Urutan: outlet terpilih → branch aktif → settings → env.
    */
   public static resolveTerminalOutletId(): string | null {
-    const isUuid = (val?: string | null) => Boolean(val && /^[0-9a-f-]{36}$/i.test(val.trim()));
+    const isUuid = (val?: string | null) =>
+      Boolean(val && /^[0-9a-f-]{36}$/i.test(val.trim()));
 
     const fromStored = this.getActiveOutlet()?.id?.trim();
     if (isUuid(fromStored)) return fromStored!;
@@ -300,12 +325,12 @@ export class OutletApiService {
     const fromEnv =
       import.meta.env.VITE_OUTLET_ID?.trim() ||
       import.meta.env.VITE_FLOW_B_OUTLET_ID?.trim() ||
-      '';
+      "";
     if (isUuid(fromEnv)) return fromEnv;
     return null;
   }
 
-  public static requireTerminalOutletId(context = 'operasi POS'): string {
+  public static requireTerminalOutletId(context = "operasi POS"): string {
     const id = this.resolveTerminalOutletId();
     if (!id) {
       throw new Error(
@@ -321,7 +346,12 @@ export class OutletApiService {
       const stored = localStorage.getItem(this.SELECTED_OUTLET_STORAGE_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (parsed && parsed.id && /^[0-9a-f-]{36}$/i.test(String(parsed.id).trim())) return parsed;
+        if (
+          parsed &&
+          parsed.id &&
+          /^[0-9a-f-]{36}$/i.test(String(parsed.id).trim())
+        )
+          return parsed;
       }
     } catch (_) {}
 
@@ -352,9 +382,9 @@ export class OutletApiService {
    * 4. Outlet pertama dari hasil GET /outlets
    */
   public static async resolveActiveOutletAfterAuth(
-    ssoResult?: any
+    ssoResult?: any,
   ): Promise<OutletResolutionResult> {
-    appLogger.debug(LOG,'Memulai resolusi outlet pasca-autentikasi...');
+    appLogger.debug(LOG, "Memulai resolusi outlet pasca-autentikasi...");
 
     const terminalEnvOutletId = this.getTerminalConfiguredOutletId();
     let availableOutlets: ErpOutlet[] = [];
@@ -362,22 +392,29 @@ export class OutletApiService {
     // 1. Ambil list outlet dari ERP endpoint GET /outlets
     try {
       availableOutlets = await this.fetchOutlets();
-      appLogger.debug(LOG,`Berhasil memuat ${availableOutlets.length} outlet dari ERP.`);
+      appLogger.debug(
+        LOG,
+        `Berhasil memuat ${availableOutlets.length} outlet dari ERP.`,
+      );
     } catch (err) {
-      appLogger.warn(LOG,'Gagal memuat GET /outlets, mencoba fallback context:', err);
+      appLogger.warn(
+        LOG,
+        "Gagal memuat GET /outlets, mencoba fallback context:",
+        err,
+      );
 
       // Fallback: gunakan outlets dari ssoResult user-context jika ada
       if (Array.isArray(ssoResult?.outlets) && ssoResult.outlets.length > 0) {
         availableOutlets = ssoResult.outlets.map((o: any) => ({
-          id: String(o.id || ''),
-          name: o.name || o.outlet_name || 'Outlet',
+          id: String(o.id || ""),
+          name: o.name || o.outlet_name || "Outlet",
           code: o.code,
           address: o.address,
         }));
       } else {
         // Fallback terakhir: gunakan branch SQLite lokal yang ada
         const localBranches = sqliteDB.getBranches();
-        availableOutlets = localBranches.map(b => ({
+        availableOutlets = localBranches.map((b) => ({
           id: b.id,
           name: b.name,
           code: b.code,
@@ -390,9 +427,14 @@ export class OutletApiService {
 
     // 2. Jika VITE_OUTLET_ID dikonfigurasi di terminal (.env):
     if (terminalEnvOutletId) {
-      appLogger.debug(LOG,`Menemukan VITE_OUTLET_ID di environment: ${terminalEnvOutletId}`);
+      appLogger.debug(
+        LOG,
+        `Menemukan VITE_OUTLET_ID di environment: ${terminalEnvOutletId}`,
+      );
 
-      let matchedOutlet = availableOutlets.find(o => o.id === terminalEnvOutletId);
+      let matchedOutlet = availableOutlets.find(
+        (o) => o.id === terminalEnvOutletId,
+      );
 
       // Jika belum ada di list yang ter-fetch, ambil via GET /outlets/:id
       if (!matchedOutlet) {
@@ -403,7 +445,7 @@ export class OutletApiService {
             availableOutlets.push(fetchedDetail);
           }
         } catch (detailErr) {
-          appLogger.warn(LOG,'Gagal mengambil GET /outlets/:id:', detailErr);
+          appLogger.warn(LOG, "Gagal mengambil GET /outlets/:id:", detailErr);
         }
       }
 
@@ -423,14 +465,17 @@ export class OutletApiService {
     let chosenOutlet: ErpOutlet | null = null;
 
     if (ssoResult?.selectedOutlet?.id) {
-      chosenOutlet = availableOutlets.find(o => o.id === ssoResult.selectedOutlet.id) || ssoResult.selectedOutlet;
+      chosenOutlet =
+        availableOutlets.find((o) => o.id === ssoResult.selectedOutlet.id) ||
+        ssoResult.selectedOutlet;
     } else if (availableOutlets.length === 1) {
       chosenOutlet = availableOutlets[0];
     } else {
       // Cek cached outlet sebelumnya
       const cached = this.getActiveOutlet();
-      if (cached && availableOutlets.some(o => o.id === cached.id)) {
-        chosenOutlet = availableOutlets.find(o => o.id === cached.id) || cached;
+      if (cached && availableOutlets.some((o) => o.id === cached.id)) {
+        chosenOutlet =
+          availableOutlets.find((o) => o.id === cached.id) || cached;
       } else if (availableOutlets.length > 0) {
         chosenOutlet = availableOutlets[0];
       }

@@ -3,18 +3,22 @@
 This application is fully prepared for Desktop Electron packaging into a standalone Windows `.exe` installer.
 
 ## Prerequisites
+
 1. Node.js (v18+) installed on your PC.
 2. Windows environment (or Wine on Linux/Mac).
 
 ## Packaging Steps
 
 ### Step 1: Install electron & electron-builder
+
 Run the following in your terminal:
+
 ```bash
 npm install --save-dev electron electron-builder
 ```
 
 ### Step 2: Add Electron scripts to package.json
+
 In `package.json`, ensure the following scripts & builder config are added:
 
 ```json
@@ -28,11 +32,8 @@ In `package.json`, ensure the following scripts & builder config are added:
   },
   "build": {
     "appId": "com.grocerypos.offline",
-    "productName": "EIGER Mart & Retail Software",
-    "files": [
-      "dist/**/*",
-      "electron/**/*"
-    ],
+    "productName": "Retail POS",
+    "files": ["dist/**/*", "electron/**/*"],
     "win": {
       "target": "nsis",
       "icon": "public/favicon.ico"
@@ -48,13 +49,17 @@ In `package.json`, ensure the following scripts & builder config are added:
 ```
 
 ### Step 3: Generate the Windows .exe Installer
+
 Run:
+
 ```bash
 npm run electron:build
 ```
 
 ### Output
+
 The compiled Windows setup file will be placed in the `dist_electron/` directory:
-- `EIGER Mart & Retail Software Setup.exe`
+
+- `Retail POS Setup.exe`
 
 Double click the `.exe` file on any Windows PC to install the software completely offline!

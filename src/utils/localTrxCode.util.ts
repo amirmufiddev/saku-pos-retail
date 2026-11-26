@@ -8,7 +8,7 @@ export function isErpStyleTrxCode(value: string): boolean {
   return ERP_TRX_CODE_PATTERN.test(value.trim());
 }
 
-/** Format lama sebelum selaras ERP (INV-2026-0001, EMART-2026-0001, EM-…). */
+/** Format lama sebelum selaras ERP (INV-2026-0001, RPOS-2026-0001, EM-…). */
 export function isLegacyLocalInvoiceNumber(value: string): boolean {
   const t = value.trim();
   if (!t) return true;

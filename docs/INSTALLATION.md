@@ -5,17 +5,18 @@ Follow these step-by-step instructions to install and configure the Grocery POS 
 ## Prerequisites
 
 Ensure your system meets the following requirements:
-* **Node.js**: v18.0.0 or higher ([Download Node.js](https://nodejs.org/))
-* **npm**: v9.0.0 or higher
-* **Git**: Installed on your system
+
+- **Node.js**: v18.0.0 or higher ([Download Node.js](https://nodejs.org/))
+- **npm**: v9.0.0 or higher
+- **Git**: Installed on your system
 
 ---
 
 ## Step 1: Clone Repository
 
 ```bash
-git clone https://github.com/PplCallMeSk-15/eiger-mart-retail
-cd eiger-mart-retail
+git clone https://github.com/PplCallMeSk-15/retail-pos
+cd retail-pos
 ```
 
 ---

@@ -1,4 +1,4 @@
-import type { CashRegisterShift, ShopSettings } from '../types';
+import type { CashRegisterShift, ShopSettings } from "../types";
 
 export type ShiftReportCalc = {
   openingCash: number;
@@ -39,12 +39,12 @@ export type ShiftReportPrintMeta = {
 };
 
 const escapeHTML = (value: unknown): string =>
-  String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 export const generateShiftReportHTML = (
   shift: CashRegisterShift,
@@ -55,33 +55,53 @@ export const generateShiftReportHTML = (
   meta: ShiftReportPrintMeta = {},
   paymentTrx?: ShiftReportPaymentTrx,
 ): string => {
-  const formatRp = (num: number) => `Rp ${Number(num || 0).toLocaleString('id-ID')}`;
+  const formatRp = (num: number) =>
+    `Rp ${Number(num || 0).toLocaleString("id-ID")}`;
 
   const openedDate = new Date(shift.startTime);
   const now = new Date();
-  const pad = (n: number) => n.toString().padStart(2, '0');
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
   const businessDate = `${openedDate.getDate()} ${months[openedDate.getMonth()]} ${openedDate.getFullYear()}`;
   const formattedPrint = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
   const siteCode =
-    (meta.siteCode || import.meta.env.VITE_OUTLET_TRX_PREFIX || 'EMART').toString().trim().toUpperCase() ||
-    'EMART';
+    (meta.siteCode || import.meta.env.VITE_OUTLET_TRX_PREFIX || "POS")
+      .toString()
+      .trim()
+      .toUpperCase() || "POS";
   const dateNum = `${openedDate.getFullYear()}${pad(openedDate.getMonth() + 1)}${pad(openedDate.getDate())}`;
-  const shiftKey = shift.id.replace(/^shift[-_]?/i, '').slice(0, 6).toUpperCase() || '001';
-  const eodNo = shift.id.startsWith('EOD')
+  const shiftKey =
+    shift.id
+      .replace(/^shift[-_]?/i, "")
+      .slice(0, 6)
+      .toUpperCase() || "001";
+  const eodNo = shift.id.startsWith("EOD")
     ? shift.id
     : `EOD-${siteCode.slice(0, 4)}-${dateNum}-${shiftKey}`;
 
   const terminalId =
     meta.terminalId ||
     (import.meta.env.VITE_TERMINAL_ID as string | undefined)?.trim() ||
-    'TERM-01';
+    "TERM-01";
 
   const diff =
     shift.closingCash !== undefined && shift.expectedCash !== undefined
       ? shift.closingCash - shift.expectedCash
-      : shift.cashDifference ?? 0;
+      : (shift.cashDifference ?? 0);
 
   const physicalCash = shift.closingCash ?? 0;
   const expectedCash = shift.expectedCash ?? shiftCalc.expectedCash;
@@ -105,26 +125,43 @@ export const generateShiftReportHTML = (
   }
   const paymentRows: PaymentRow[] = [];
   if (breakdown.cashSales > 0) {
-    paymentRows.push({ name: 'CASH', trx: trx.cash || 1, amount: breakdown.cashSales });
+    paymentRows.push({
+      name: "CASH",
+      trx: trx.cash || 1,
+      amount: breakdown.cashSales,
+    });
   }
   if (breakdown.upiSales > 0) {
-    paymentRows.push({ name: 'QRIS', trx: trx.qris || 1, amount: breakdown.upiSales });
+    paymentRows.push({
+      name: "QRIS",
+      trx: trx.qris || 1,
+      amount: breakdown.upiSales,
+    });
   }
   const edcAmount = breakdown.cardSales + breakdown.creditSales;
   if (edcAmount > 0) {
-    paymentRows.push({ name: 'EDC / CARD', trx: trx.edc || 1, amount: edcAmount });
+    paymentRows.push({
+      name: "EDC / CARD",
+      trx: trx.edc || 1,
+      amount: edcAmount,
+    });
   }
   if (breakdown.otherSales > 0) {
-    paymentRows.push({ name: 'OTHER', trx: trx.other || 1, amount: breakdown.otherSales });
+    paymentRows.push({
+      name: "OTHER",
+      trx: trx.other || 1,
+      amount: breakdown.otherSales,
+    });
   }
 
   const totalPaymentTrx = paymentRows.reduce((sum, r) => sum + r.trx, 0);
   const totalPaymentAmount = paymentRows.reduce((sum, r) => sum + r.amount, 0);
 
   const varianceText =
-    diff === 0 ? 'Rp 0' : (diff > 0 ? '+' : '-') + formatRp(Math.abs(diff));
+    diff === 0 ? "Rp 0" : (diff > 0 ? "+" : "-") + formatRp(Math.abs(diff));
 
-  const statusLabel = shift.status === 'Closed' ? 'CLOSED' : shift.status.toUpperCase();
+  const statusLabel =
+    shift.status === "Closed" ? "CLOSED" : shift.status.toUpperCase();
 
   const notesSection = shift.notes?.trim()
     ? `
@@ -134,21 +171,23 @@ export const generateShiftReportHTML = (
         <span>${escapeHTML(shift.notes.trim())}</span>
       </div>
     `
-    : '';
+    : "";
 
   const cashAdjustRows =
-    shiftCalc.cashInTotal > 0 || shiftCalc.cashOutTotal > 0 || shiftCalc.safeDepositTotal > 0
+    shiftCalc.cashInTotal > 0 ||
+    shiftCalc.cashOutTotal > 0 ||
+    shiftCalc.safeDepositTotal > 0
       ? `
-      ${shiftCalc.cashInTotal > 0 ? `<tr><td class="text-left">CASH IN</td><td class="text-right">+${formatRp(shiftCalc.cashInTotal)}</td></tr>` : ''}
-      ${shiftCalc.cashOutTotal > 0 ? `<tr><td class="text-left">CASH OUT</td><td class="text-right">-${formatRp(shiftCalc.cashOutTotal)}</td></tr>` : ''}
-      ${shiftCalc.safeDepositTotal > 0 ? `<tr><td class="text-left">SAFE DEPOSIT</td><td class="text-right">-${formatRp(shiftCalc.safeDepositTotal)}</td></tr>` : ''}
+      ${shiftCalc.cashInTotal > 0 ? `<tr><td class="text-left">CASH IN</td><td class="text-right">+${formatRp(shiftCalc.cashInTotal)}</td></tr>` : ""}
+      ${shiftCalc.cashOutTotal > 0 ? `<tr><td class="text-left">CASH OUT</td><td class="text-right">-${formatRp(shiftCalc.cashOutTotal)}</td></tr>` : ""}
+      ${shiftCalc.safeDepositTotal > 0 ? `<tr><td class="text-left">SAFE DEPOSIT</td><td class="text-right">-${formatRp(shiftCalc.safeDepositTotal)}</td></tr>` : ""}
     `
-      : '';
+      : "";
 
-  const shopTitle = escapeHTML(settings.shopName || 'EIGER Mart');
+  const shopTitle = escapeHTML(settings.shopName || "Retail POS");
   const companyLine = settings.companyName?.trim()
     ? `<div style="font-size: 11px;" class="bold">${escapeHTML(settings.companyName.trim())}</div>`
-    : '';
+    : "";
 
   const paymentRowsHtml =
     paymentRows.length > 0
@@ -162,7 +201,7 @@ export const generateShiftReportHTML = (
           <td class="text-right" style="width: 34%;">${formatRp(r.amount)}</td>
         </tr>`,
           )
-          .join('')
+          .join("")
       : `
         <tr>
           <td colspan="4" class="text-center" style="padding: 4px 0; font-size: 10px;">- TIDAK ADA TRANSAKSI -</td>
@@ -210,7 +249,7 @@ export const generateShiftReportHTML = (
   <div class="text-center">
     <div style="font-size: 15px;" class="bold">${shopTitle}</div>
     ${companyLine}
-    ${settings.address ? `<div style="font-size: 9px; line-height: 1.25; margin-top: 2px;">${escapeHTML(settings.address)}</div>` : ''}
+    ${settings.address ? `<div style="font-size: 9px; line-height: 1.25; margin-top: 2px;">${escapeHTML(settings.address)}</div>` : ""}
   </div>
 
   <div class="text-center bold" style="margin-top: 6px;">
@@ -244,7 +283,7 @@ export const generateShiftReportHTML = (
     <tr>
       <td class="text-left">CASHIER</td>
       <td>:</td>
-      <td class="text-left bold">${escapeHTML(shift.cashierName || 'Kasir')}</td>
+      <td class="text-left bold">${escapeHTML(shift.cashierName || "Kasir")}</td>
     </tr>
     <tr>
       <td class="text-left">PRINTED AT</td>
@@ -263,7 +302,7 @@ export const generateShiftReportHTML = (
     </tr>
     <tr>
       <td class="text-left">DISCOUNT</td>
-      <td class="text-right">${salesSummary.discount > 0 ? `-${formatRp(salesSummary.discount)}` : 'Rp 0'}</td>
+      <td class="text-right">${salesSummary.discount > 0 ? `-${formatRp(salesSummary.discount)}` : "Rp 0"}</td>
     </tr>
     <tr>
       <td class="text-left">REFUND</td>
@@ -395,7 +434,7 @@ export const generateShiftReportHTML = (
       <td class="text-center" style="padding-top: 35px; white-space: nowrap; font-size: 10px;">( ___________ )</td>
     </tr>
     <tr>
-      <td class="text-center" style="font-size: 9px; padding-top: 2px;">${escapeHTML(shift.cashierName || 'Kasir')}</td>
+      <td class="text-center" style="font-size: 9px; padding-top: 2px;">${escapeHTML(shift.cashierName || "Kasir")}</td>
       <td></td>
       <td class="text-center" style="font-size: 9px; padding-top: 2px;">&nbsp;</td>
     </tr>
@@ -437,4 +476,12 @@ export const buildShiftReportPrintPayload = (
   paymentTrx: ShiftReportPaymentTrx,
   meta?: ShiftReportPrintMeta,
 ): string =>
-  generateShiftReportHTML(shift, settings, shiftCalc, breakdown, salesSummary, meta, paymentTrx);
+  generateShiftReportHTML(
+    shift,
+    settings,
+    shiftCalc,
+    breakdown,
+    salesSummary,
+    meta,
+    paymentTrx,
+  );

@@ -36,52 +36,52 @@ const baseSale = (invoiceNumber: string): Sale =>
 
 test('format trx mengikuti ERP: prefix-YYMMDD-000001', () => {
   const d = new Date(2026, 10, 8, 18, 3, 0);
-  const code = formatLocalTrxCode(d, 4, 'EMart');
-  assert.equal(code, 'EMart-261108-000004');
+  const code = formatLocalTrxCode(d, 4, 'RPOS');
+  assert.equal(code, 'RPOS-261108-000004');
   assert.ok(isErpStyleTrxCode(code));
   assert.ok(ERP_TRX_CODE_PATTERN.test(code));
 });
 
 test('urutan per hari dari sales in-memory', () => {
   const d = new Date(2026, 10, 8, 12, 0, 0);
-  const prefix = 'EMart';
+  const prefix = 'RPOS';
   const dayPrefix = dayPrefixForDate(d, prefix);
   const sales = [
-    baseSale('EMart-261108-000003'),
-    baseSale('EMart-261107-000099'),
+    baseSale('RPOS-261108-000003'),
+    baseSale('RPOS-261107-000099'),
     baseSale('INV-2026-0009'),
   ];
   assert.equal(maxSeqFromSalesForDayPrefix(sales, dayPrefix), 3);
-  assert.equal(computeNextLocalTrxCode(sales, prefix, d), 'EMart-261108-000004');
+  assert.equal(computeNextLocalTrxCode(sales, prefix, d), 'RPOS-261108-000004');
 });
 
 test('faktur lokal berformat ERP bukan bukti header sudah ada di server', () => {
   assert.equal(
     existingErpTrxFromOutboxFields({
-      trxCode: 'EMart-261110-000002',
+      trxCode: 'RPOS-261110-000002',
       serverReference: null,
-      payloadTrxCode: 'EMart-261110-000002',
+      payloadTrxCode: 'RPOS-261110-000002',
     }),
     undefined,
   );
   assert.equal(
     existingErpTrxFromOutboxFields({
-      trxCode: 'EMart-261110-000002',
-      serverReference: 'EMART-261110-000009',
-      payloadTrxCode: 'EMart-261110-000002',
+      trxCode: 'RPOS-261110-000002',
+      serverReference: 'RPOS-261110-000009',
+      payloadTrxCode: 'RPOS-261110-000002',
     }),
-    'EMART-261110-000009',
+    'RPOS-261110-000009',
   );
 });
 
 test('lookup 404 mengosongkan nomor lokal supaya POST /pos-sales dijalankan', () => {
-  assert.equal(trxAfterSaleLookup('EMart-261110-000002', null), '');
-  assert.equal(trxAfterSaleLookup('EMart-261110-000002', 'EMART-261110-000009'), 'EMART-261110-000009');
+  assert.equal(trxAfterSaleLookup('RPOS-261110-000002', null), '');
+  assert.equal(trxAfterSaleLookup('RPOS-261110-000002', 'RPOS-261110-000009'), 'RPOS-261110-000009');
 });
 
 test('legacy invoice lokal tidak dianggap ERP-style', () => {
   assert.ok(isLegacyLocalInvoiceNumber('INV-2026-0001'));
-  assert.ok(isLegacyLocalInvoiceNumber('EMART-2026-0001'));
-  assert.ok(!isLegacyLocalInvoiceNumber('EMart-261108-000004'));
-  assert.ok(!isErpStyleTrxCode('EMART-2026-0001'));
+  assert.ok(isLegacyLocalInvoiceNumber('RPOS-2026-0001'));
+  assert.ok(!isLegacyLocalInvoiceNumber('RPOS-261108-000004'));
+  assert.ok(!isErpStyleTrxCode('RPOS-2026-0001'));
 });

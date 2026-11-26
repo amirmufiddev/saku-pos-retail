@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { ShopSettings } from '../types';
-import { UPIPaymentService } from '../services/paymentService';
+import React, { useState, useEffect } from "react";
+import { ShopSettings } from "../types";
+import { UPIPaymentService } from "../services/paymentService";
 import {
   QrCode,
   CheckCircle,
@@ -16,8 +16,8 @@ import {
   DollarSign,
   HardDrive,
   ShieldCheck,
-  Zap
-} from 'lucide-react';
+  Zap,
+} from "lucide-react";
 
 interface UpiSettingsSectionProps {
   settings: ShopSettings;
@@ -30,15 +30,18 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
 }) => {
   const [formData, setFormData] = useState({
     enableUpiPayments: settings.enableUpiPayments !== false,
-    merchantName: settings.merchantName || settings.shopName || '',
-    upiId: settings.upiId || '',
-    defaultPaymentNote: settings.defaultPaymentNote || 'Terima kasih telah berbelanja di Eiger Mart!',
-    upiReceiptFooter: settings.upiReceiptFooter || 'Pembayaran QRIS Berhasil Diverifikasi',
-    merchantLogo: settings.merchantLogo || '',
+    merchantName: settings.merchantName || settings.shopName || "",
+    upiId: settings.upiId || "",
+    defaultPaymentNote:
+      settings.defaultPaymentNote ||
+      "Terima kasih telah berbelanja di Retail POS!",
+    upiReceiptFooter:
+      settings.upiReceiptFooter || "Pembayaran QRIS Berhasil Diverifikasi",
+    merchantLogo: settings.merchantLogo || "",
   });
 
   const [testAmount, setTestAmount] = useState<number>(10000);
-  const [testQrDataUrl, setTestQrDataUrl] = useState<string>('');
+  const [testQrDataUrl, setTestQrDataUrl] = useState<string>("");
   const [validationError, setValidationError] = useState<string | null>(null);
   const [savedSuccessToast, setSavedSuccessToast] = useState<boolean>(false);
 
@@ -46,11 +49,14 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
   useEffect(() => {
     setFormData({
       enableUpiPayments: settings.enableUpiPayments !== false,
-      merchantName: settings.merchantName || settings.shopName || '',
-      upiId: settings.upiId || '',
-      defaultPaymentNote: settings.defaultPaymentNote || 'Terima kasih telah berbelanja di Eiger Mart!',
-      upiReceiptFooter: settings.upiReceiptFooter || 'Pembayaran QRIS Berhasil Diverifikasi',
-      merchantLogo: settings.merchantLogo || '',
+      merchantName: settings.merchantName || settings.shopName || "",
+      upiId: settings.upiId || "",
+      defaultPaymentNote:
+        settings.defaultPaymentNote ||
+        "Terima kasih telah berbelanja di Retail POS!",
+      upiReceiptFooter:
+        settings.upiReceiptFooter || "Pembayaran QRIS Berhasil Diverifikasi",
+      merchantLogo: settings.merchantLogo || "",
     });
   }, [settings]);
 
@@ -58,8 +64,10 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
   useEffect(() => {
     const upiValidation = UPIPaymentService.validateUPIId(formData.upiId);
     if (!upiValidation.valid) {
-      setValidationError(upiValidation.error || 'Format VPA / ID QRIS tidak valid');
-      setTestQrDataUrl('');
+      setValidationError(
+        upiValidation.error || "Format VPA / ID QRIS tidak valid",
+      );
+      setTestQrDataUrl("");
       return;
     }
 
@@ -71,19 +79,19 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
     };
 
     const upiService = new UPIPaymentService(tempSettings);
-    upiService.generateQRCodeDataUrl({
-      amount: testAmount || 1000,
-      invoiceNumber: 'INV-SAMPLE-001',
-      note: formData.defaultPaymentNote,
-      currency: 'IDR',
-    })
-      .then(url => setTestQrDataUrl(url))
-      .catch(err => console.error('Test QR code error', err));
-
+    upiService
+      .generateQRCodeDataUrl({
+        amount: testAmount || 1000,
+        invoiceNumber: "INV-SAMPLE-001",
+        note: formData.defaultPaymentNote,
+        currency: "IDR",
+      })
+      .then((url) => setTestQrDataUrl(url))
+      .catch((err) => console.error("Test QR code error", err));
   }, [formData, testAmount, settings]);
 
   const handleChange = (field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSave = (e: React.FormEvent) => {
@@ -92,7 +100,9 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
     if (formData.enableUpiPayments) {
       const upiValidation = UPIPaymentService.validateUPIId(formData.upiId);
       if (!upiValidation.valid) {
-        setValidationError(upiValidation.error || 'Format VPA / ID QRIS tidak valid');
+        setValidationError(
+          upiValidation.error || "Format VPA / ID QRIS tidak valid",
+        );
         return;
       }
     }
@@ -104,7 +114,6 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
 
   return (
     <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-6">
-
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-4">
         <div>
@@ -113,7 +122,8 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
             <span>Dynamic QRIS & UPI Payment Module (Lokal Otonom)</span>
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Konfigurasi profil merchant QRIS, merchant ID toko, dan catatan struk pembayaran lokal.
+            Konfigurasi profil merchant QRIS, merchant ID toko, dan catatan
+            struk pembayaran lokal.
           </p>
         </div>
 
@@ -122,11 +132,13 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
           <input
             type="checkbox"
             checked={formData.enableUpiPayments}
-            onChange={e => handleChange('enableUpiPayments', e.target.checked)}
+            onChange={(e) =>
+              handleChange("enableUpiPayments", e.target.checked)
+            }
             className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 border-slate-300"
           />
           <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-            {formData.enableUpiPayments ? 'QRIS Aktif' : 'QRIS Nonaktif'}
+            {formData.enableUpiPayments ? "QRIS Aktif" : "QRIS Nonaktif"}
           </span>
         </label>
       </div>
@@ -144,7 +156,12 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
             </span>
           </div>
           <p className="text-slate-500 dark:text-slate-400 leading-relaxed text-[11px]">
-            Berbeda dengan mesin EDC & parameter Eiger Coin yang diselaraskan dengan ERP Cloud, modul Dynamic QRIS toko ini sepenuhnya disimpan dan dijalankan di database lokal terminal kasir. Kasir dapat membuat kode QR dinamis bernilai nominal pasti tanpa jeda internet, dan pelanggan dapat memindai dari aplikasi e-wallet apa saja (GoPay, OVO, BCA Mobile, ShopeePay, Dana).
+            Berbeda dengan mesin EDC & parameter Store Coin yang diselaraskan
+            dengan ERP Cloud, modul Dynamic QRIS toko ini sepenuhnya disimpan
+            dan dijalankan di database lokal terminal kasir. Kasir dapat membuat
+            kode QR dinamis bernilai nominal pasti tanpa jeda internet, dan
+            pelanggan dapat memindai dari aplikasi e-wallet apa saja (GoPay,
+            OVO, BCA Mobile, ShopeePay, Dana).
           </p>
         </div>
       </div>
@@ -152,18 +169,17 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
       {savedSuccessToast && (
         <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2 animate-in fade-in">
           <CheckCircle className="w-4 h-4 text-emerald-600" />
-          <span>Pengaturan QRIS berhasil disimpan ke database lokal SQLite!</span>
+          <span>
+            Pengaturan QRIS berhasil disimpan ke database lokal SQLite!
+          </span>
         </div>
       )}
 
       {/* Main Settings & Interactive Test QR Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
         {/* Left 2 Columns: Form Fields */}
         <form onSubmit={handleSave} className="lg:col-span-2 space-y-4 text-xs">
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
             {/* Merchant Name */}
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -171,12 +187,14 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="Contoh: EIGER Store Sukawana"
+                placeholder="Contoh: App Store Sukawana"
                 value={formData.merchantName}
-                onChange={e => handleChange('merchantName', e.target.value)}
+                onChange={(e) => handleChange("merchantName", e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl font-medium outline-none focus:border-emerald-500"
               />
-              <p className="text-[10px] text-slate-400 mt-1">Nama yang tampil di layar aplikasi e-wallet pelanggan</p>
+              <p className="text-[10px] text-slate-400 mt-1">
+                Nama yang tampil di layar aplikasi e-wallet pelanggan
+              </p>
             </div>
 
             {/* UPI ID (VPA / QRIS ID) */}
@@ -186,11 +204,14 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="Contoh: eigermart@bca, merchant@qris"
+                placeholder="Contoh: merchant@bca, merchant@qris"
                 value={formData.upiId}
-                onChange={e => handleChange('upiId', e.target.value)}
-                className={`w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border rounded-xl font-mono font-semibold outline-none focus:border-emerald-500 ${validationError ? 'border-rose-500 bg-rose-50/50 dark:bg-rose-950/20' : 'border-slate-300 dark:border-slate-600'
-                  }`}
+                onChange={(e) => handleChange("upiId", e.target.value)}
+                className={`w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border rounded-xl font-mono font-semibold outline-none focus:border-emerald-500 ${
+                  validationError
+                    ? "border-rose-500 bg-rose-50/50 dark:bg-rose-950/20"
+                    : "border-slate-300 dark:border-slate-600"
+                }`}
               />
               {validationError ? (
                 <p className="text-[10px] text-rose-600 dark:text-rose-400 mt-1 font-semibold flex items-center gap-1">
@@ -198,7 +219,9 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
                   {validationError}
                 </p>
               ) : (
-                <p className="text-[10px] text-slate-400 mt-1">Format VPA/ID toko: nama@bank atau kode@qris</p>
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Format VPA/ID toko: nama@bank atau kode@qris
+                </p>
               )}
             </div>
 
@@ -209,9 +232,11 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="Contoh: Terima kasih telah berbelanja di Eiger Mart!"
+                placeholder="Contoh: Terima kasih telah berbelanja di Retail POS!"
                 value={formData.defaultPaymentNote}
-                onChange={e => handleChange('defaultPaymentNote', e.target.value)}
+                onChange={(e) =>
+                  handleChange("defaultPaymentNote", e.target.value)
+                }
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl font-medium outline-none"
               />
             </div>
@@ -225,7 +250,9 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
                 type="text"
                 placeholder="Contoh: Pembayaran QRIS Berhasil Diverifikasi"
                 value={formData.upiReceiptFooter}
-                onChange={e => handleChange('upiReceiptFooter', e.target.value)}
+                onChange={(e) =>
+                  handleChange("upiReceiptFooter", e.target.value)
+                }
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl font-medium outline-none"
               />
             </div>
@@ -239,11 +266,10 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
                 type="text"
                 placeholder="https://example.com/logo.png"
                 value={formData.merchantLogo}
-                onChange={e => handleChange('merchantLogo', e.target.value)}
+                onChange={(e) => handleChange("merchantLogo", e.target.value)}
                 className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl font-medium outline-none"
               />
             </div>
-
           </div>
 
           <div className="pt-2">
@@ -255,12 +281,10 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
               <span>Simpan Pengaturan QRIS Lokal</span>
             </button>
           </div>
-
         </form>
 
         {/* Right Column: Live Interactive QR Preview */}
         <div className="bg-slate-900 text-white p-5 rounded-2xl border border-slate-800 flex flex-col items-center justify-between text-center space-y-4">
-
           <div className="w-full">
             <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
               <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">
@@ -280,8 +304,10 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
                 type="number"
                 min="1000"
                 step="1000"
-                value={testAmount || ''}
-                onChange={e => setTestAmount(Math.max(1, parseFloat(e.target.value) || 1000))}
+                value={testAmount || ""}
+                onChange={(e) =>
+                  setTestAmount(Math.max(1, parseFloat(e.target.value) || 1000))
+                }
                 className="w-full px-2.5 py-1.5 bg-slate-800 border border-slate-700 rounded-lg text-emerald-400 font-mono font-bold text-sm outline-none"
               />
             </div>
@@ -302,23 +328,26 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
             </div>
 
             <div className="text-[11px] text-slate-300 font-mono mt-2">
-              Nominal: <strong className="text-emerald-400 font-extrabold">Rp{testAmount.toLocaleString()}</strong>
+              Nominal:{" "}
+              <strong className="text-emerald-400 font-extrabold">
+                Rp{testAmount.toLocaleString()}
+              </strong>
             </div>
 
             <div className="text-[10px] text-slate-400 mt-2 leading-tight">
-              Pindai QR ini dengan GoPay, OVO, Dana, ShopeePay, atau BCA/Mandiri Mobile pada smartphone Anda untuk pengujian.
+              Pindai QR ini dengan GoPay, OVO, Dana, ShopeePay, atau BCA/Mandiri
+              Mobile pada smartphone Anda untuk pengujian.
             </div>
           </div>
 
           <div className="w-full p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-[10px] text-slate-400 flex items-center gap-2 text-left">
             <Info className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Berjalan 100% otonom di terminal tanpa ketergantungan API luar.</span>
+            <span>
+              Berjalan 100% otonom di terminal tanpa ketergantungan API luar.
+            </span>
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 };

@@ -1,15 +1,27 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from "react";
 import {
   Sale,
   ShopSettings,
   DEFAULT_INCLUSIVE_TAX_NOTE,
   getReceiptFooterTaxCollectorLines,
-} from '../types';
-import { Printer, Download, X, CheckCircle, ShoppingBag, AlertCircle, Loader2, UserCheck } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import { SalesHistoryApiService } from '../services/salesHistoryApi.service';
-import { sqliteDB } from '../db/sqliteStorage';
-import { applyRetailInclusiveTaxToSale, DEFAULT_RETAIL_TAX_PERCENT } from '../utils/productPricing.util';
+} from "../types";
+import {
+  Printer,
+  Download,
+  X,
+  CheckCircle,
+  ShoppingBag,
+  AlertCircle,
+  Loader2,
+  UserCheck,
+} from "lucide-react";
+import { jsPDF } from "jspdf";
+import { SalesHistoryApiService } from "../services/salesHistoryApi.service";
+import { sqliteDB } from "../db/sqliteStorage";
+import {
+  applyRetailInclusiveTaxToSale,
+  DEFAULT_RETAIL_TAX_PERCENT,
+} from "../utils/productPricing.util";
 
 export interface InvoiceModalProps {
   sale: Sale | null;
@@ -19,39 +31,52 @@ export interface InvoiceModalProps {
   autoPrint?: boolean;
 }
 
-export type ReceiptCopyType = 'customer' | 'merchant' | 'both';
+export type ReceiptCopyType = "customer" | "merchant" | "both";
 
 export const getReceiptCashierName = (sale: Sale): string => {
-  return (sale.cashierName || sqliteDB.getCurrentUser()?.name || 'Kasir').trim();
+  return (
+    sale.cashierName ||
+    sqliteDB.getCurrentUser()?.name ||
+    "Kasir"
+  ).trim();
 };
 
 export const isCardPaymentMode = (sale: Sale): boolean => {
-  if (sale.paymentMode === 'Card' || sale.paymentMode === 'Credit') {
+  if (sale.paymentMode === "Card" || sale.paymentMode === "Credit") {
     return true;
   }
-  const note = (sale.paymentNote || '').toLowerCase();
-  if (note.includes('debit') || note.includes('credit') || note.includes('kartu') || note.includes('card')) {
+  const note = (sale.paymentNote || "").toLowerCase();
+  if (
+    note.includes("debit") ||
+    note.includes("credit") ||
+    note.includes("kartu") ||
+    note.includes("card")
+  ) {
     return true;
   }
-  if (sale.paymentMode === 'QRIS' || sale.paymentMode === 'UPI' || note.includes('qris')) {
+  if (
+    sale.paymentMode === "QRIS" ||
+    sale.paymentMode === "UPI" ||
+    note.includes("qris")
+  ) {
     return false;
   }
-  return Boolean(sale.edcCardNo && !note.includes('qris'));
+  return Boolean(sale.edcCardNo && !note.includes("qris"));
 };
 
 export const resolveAutoPrintReceiptCopy = (_sale?: Sale): ReceiptCopyType => {
   // ponytail: Struk tunggal standar kasir retail tanpa lembar ganda customer/merchant copy.
-  return 'customer';
+  return "customer";
 };
 
 export const formatMaskedCardNo = (cardNo?: string): string => {
-  if (!cardNo) return '';
+  if (!cardNo) return "";
   const trimmed = cardNo.trim();
-  if (!trimmed) return '';
+  if (!trimmed) return "";
   if (/^\d{4}\s+\*{4}\s+\*{4}\s+\d{4}$/.test(trimmed)) {
     return trimmed;
   }
-  const clean = trimmed.replace(/\s+/g, '');
+  const clean = trimmed.replace(/\s+/g, "");
   if (clean.length >= 10) {
     const first4 = clean.slice(0, 4);
     const last4 = clean.slice(-4);
@@ -61,86 +86,88 @@ export const formatMaskedCardNo = (cardNo?: string): string => {
 };
 
 const escapeHTML = (value: unknown): string => {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 };
 
 export const formatPaymentMethodLabel = (sale: Sale): string => {
-  // 1. Check Wristband / EIGER Coin
+  // 1. Check Wristband / Store Coin
   if (
-    sale.paymentMode === 'Wristband' ||
-    sale.paymentNote?.toLowerCase().includes('coin') ||
-    sale.paymentNote?.toLowerCase().includes('wristband') ||
-    sale.notes?.toLowerCase().includes('wristband') ||
-    sale.notes?.toLowerCase().includes('coin')
+    sale.paymentMode === "Wristband" ||
+    sale.paymentNote?.toLowerCase().includes("coin") ||
+    sale.paymentNote?.toLowerCase().includes("wristband") ||
+    sale.notes?.toLowerCase().includes("wristband") ||
+    sale.notes?.toLowerCase().includes("coin")
   ) {
-    return 'EIGER Coin (Wristband NFC)';
+    return "Store Coin (Wristband NFC)";
   }
 
   // 2. Check QRIS
-  if (sale.paymentMode === 'QRIS' || sale.paymentMode === 'UPI') {
+  if (sale.paymentMode === "QRIS" || sale.paymentMode === "UPI") {
     if (sale.edcBank) {
       return `QRIS (${sale.edcBank})`;
     }
-    return 'QRIS';
+    return "QRIS";
   }
 
   // 3. Check Debit Card (EDC)
-  if (sale.paymentMode === 'Card') {
-    const bank = sale.edcBank ? ` (${sale.edcBank})` : '';
+  if (sale.paymentMode === "Card") {
+    const bank = sale.edcBank ? ` (${sale.edcBank})` : "";
     return `Kartu Debit${bank}`;
   }
 
   // 4. Check Credit Card (EDC)
-  if (sale.paymentMode === 'Credit') {
-    const bank = sale.edcBank ? ` (${sale.edcBank})` : '';
+  if (sale.paymentMode === "Credit") {
+    const bank = sale.edcBank ? ` (${sale.edcBank})` : "";
     return `Kartu Kredit${bank}`;
   }
 
   // 5. Check Cash
-  if (sale.paymentMode === 'Cash') {
-    return 'Tunai (Cash)';
+  if (sale.paymentMode === "Cash") {
+    return "Tunai (Cash)";
   }
 
   // 6. Split Payment
-  if (sale.paymentMode === 'Split') {
-    return 'Split Payment';
+  if (sale.paymentMode === "Split") {
+    return "Split Payment";
   }
 
-  return sale.paymentNote || sale.paymentMode || 'Tunai';
+  return sale.paymentNote || sale.paymentMode || "Tunai";
 };
 
 const generateThermalReceiptBody = (
   sale: Sale,
   settings: ShopSettings,
-  copyType: 'customer' | 'merchant'
+  copyType: "customer" | "merchant",
 ): string => {
   sale = applyRetailInclusiveTaxToSale(sale, {
     defaultTaxPercent: settings.defaultTaxPercent,
     showTaxOnReceipt: settings.showTaxOnReceipt,
   });
-  const currency = settings.currencySymbol || 'Rp';
+  const currency = settings.currencySymbol || "Rp";
   const formatMoney = (val: number) =>
-    `${currency} ${Number(val || 0).toLocaleString('id-ID')}`;
+    `${currency} ${Number(val || 0).toLocaleString("id-ID")}`;
 
-  const dateFormatted = new Date(sale.dateTime).toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
+  const dateFormatted = new Date(sale.dateTime).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
   });
 
-  const timeFormatted = new Date(sale.dateTime).toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
+  const timeFormatted = new Date(sale.dateTime).toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
   const cashierName = getReceiptCashierName(sale);
 
-  const itemRowsTable = sale.items.map((item) => `
+  const itemRowsTable = sale.items
+    .map(
+      (item) => `
     <tr>
       <td colspan="2" class="bold text-left" style="padding-top: 3px;">${escapeHTML(item.productName)}</td>
     </tr>
@@ -148,69 +175,87 @@ const generateThermalReceiptBody = (
       <td class="text-left" style="padding-left: 6px;">${item.quantity} x ${formatMoney(item.unitSellingPrice)}</td>
       <td class="text-right">${formatMoney(item.totalPrice)}</td>
     </tr>
-  `).join('');
+  `,
+    )
+    .join("");
 
-  const qrisRowsTable = (sale.paymentMode === 'QRIS' || sale.paymentMode === 'UPI') && !sale.edcApprovalCode
-    ? `
+  const qrisRowsTable =
+    (sale.paymentMode === "QRIS" || sale.paymentMode === "UPI") &&
+    !sale.edcApprovalCode
+      ? `
       <div class="dashed-line"></div>
       <div class="text-center" style="font-size: 10px;">
         <div>Merchant: ${escapeHTML(settings.merchantName || settings.shopName)}</div>
-        ${settings.upiId ? `<div>ID: ${escapeHTML(settings.upiId)}</div>` : ''}
-        <div>${escapeHTML(settings.upiReceiptFooter || 'Pembayaran QRIS Berhasil')}</div>
+        ${settings.upiId ? `<div>ID: ${escapeHTML(settings.upiId)}</div>` : ""}
+        <div>${escapeHTML(settings.upiReceiptFooter || "Pembayaran QRIS Berhasil")}</div>
       </div>
     `
-    : '';
+      : "";
 
-  const wristbandRowsTable = (sale.paymentMode === 'Wristband' || sale.paymentNote?.toLowerCase().includes('coin'))
-    ? `
+  const wristbandRowsTable =
+    sale.paymentMode === "Wristband" ||
+    sale.paymentNote?.toLowerCase().includes("coin")
+      ? `
       <div class="dashed-line"></div>
       <div class="text-center" style="font-size: 10px;">
-        <div class="bold">*** EIGER COIN ***</div>
-        ${sale.paymentNote ? `<div>${escapeHTML(sale.paymentNote)}</div>` : ''}
+        <div class="bold">*** App COIN ***</div>
+        ${sale.paymentNote ? `<div>${escapeHTML(sale.paymentNote)}</div>` : ""}
         <div class="bold">LUNAS</div>
       </div>
     `
-    : '';
+      : "";
 
-  const mid = sale.edcMerchantId || settings.merchantId || '';
-  const merchantName = sale.edcMerchantName || settings.merchantName || settings.shopName || '';
+  const mid = sale.edcMerchantId || settings.merchantId || "";
+  const merchantName =
+    sale.edcMerchantName || settings.merchantName || settings.shopName || "";
 
   const isCard = isCardPaymentMode(sale);
-  const maskedCard = isCard && sale.edcCardNo ? formatMaskedCardNo(sale.edcCardNo) : '';
+  const maskedCard =
+    isCard && sale.edcCardNo ? formatMaskedCardNo(sale.edcCardNo) : "";
 
-  const edcRowsTable = (sale.edcApprovalCode || sale.edcCardNo || sale.edcRrn)
-    ? `
+  const edcRowsTable =
+    sale.edcApprovalCode || sale.edcCardNo || sale.edcRrn
+      ? `
       <div class="dashed-line"></div>
       <div style="font-size: 10px; line-height: 1.4;">
         <div class="bold text-center">*** TRANSAKSI EDC ***</div>
-        ${sale.edcBank ? `<div>Bank / Mesin: ${escapeHTML(sale.edcBank)}</div>` : ''}
-        ${maskedCard ? `<div>No. Kartu: ${escapeHTML(maskedCard)}</div>` : ''}
-        ${sale.edcApprovalCode ? `<div>Approval Code: <strong>${escapeHTML(sale.edcApprovalCode)}</strong></div>` : ''}
-        ${sale.edcRrn ? `<div>RRN: ${escapeHTML(sale.edcRrn)}</div>` : ''}
-        ${sale.edcTerminalId ? `<div>TID: ${escapeHTML(sale.edcTerminalId)}</div>` : ''}
-        ${mid ? `<div>MID: ${escapeHTML(mid)}</div>` : ''}
-        ${merchantName ? `<div>Merchant: ${escapeHTML(merchantName)}</div>` : ''}
-        ${sale.edcBatchNumber ? `<div>Batch: ${escapeHTML(sale.edcBatchNumber)}</div>` : ''}
+        ${sale.edcBank ? `<div>Bank / Mesin: ${escapeHTML(sale.edcBank)}</div>` : ""}
+        ${maskedCard ? `<div>No. Kartu: ${escapeHTML(maskedCard)}</div>` : ""}
+        ${sale.edcApprovalCode ? `<div>Approval Code: <strong>${escapeHTML(sale.edcApprovalCode)}</strong></div>` : ""}
+        ${sale.edcRrn ? `<div>RRN: ${escapeHTML(sale.edcRrn)}</div>` : ""}
+        ${sale.edcTerminalId ? `<div>TID: ${escapeHTML(sale.edcTerminalId)}</div>` : ""}
+        ${mid ? `<div>MID: ${escapeHTML(mid)}</div>` : ""}
+        ${merchantName ? `<div>Merchant: ${escapeHTML(merchantName)}</div>` : ""}
+        ${sale.edcBatchNumber ? `<div>Batch: ${escapeHTML(sale.edcBatchNumber)}</div>` : ""}
       </div>
     `
-    : '';
+      : "";
 
   const showTax = settings.showTaxOnReceipt !== false;
-  const taxPercent = typeof sale.taxPercent === 'number' && sale.taxPercent > 0 ? sale.taxPercent : DEFAULT_RETAIL_TAX_PERCENT;
-  const taxAmount = sale.taxAmount > 0 ? sale.taxAmount : Math.round((sale.subtotal - sale.discountAmount) * (taxPercent / 100));
+  const taxPercent =
+    typeof sale.taxPercent === "number" && sale.taxPercent > 0
+      ? sale.taxPercent
+      : DEFAULT_RETAIL_TAX_PERCENT;
+  const taxAmount =
+    sale.taxAmount > 0
+      ? sale.taxAmount
+      : Math.round((sale.subtotal - sale.discountAmount) * (taxPercent / 100));
   const roundingAmount = sale.roundingAmount || 0;
   const hasTaxBreakdown = showTax && taxPercent > 0;
-  const inclusiveTaxNote = settings.inclusiveTaxNote || DEFAULT_INCLUSIVE_TAX_NOTE;
-  const inclusiveNoteHtml = (!showTax && !hasTaxBreakdown)
-    ? `
+  const inclusiveTaxNote =
+    settings.inclusiveTaxNote || DEFAULT_INCLUSIVE_TAX_NOTE;
+  const inclusiveNoteHtml =
+    !showTax && !hasTaxBreakdown
+      ? `
       <div class="dashed-line"></div>
       <div class="text-center" style="font-size: 9.5px; line-height: 1.35; padding: 3px 0; letter-spacing: 0.1px;">
-        ${escapeHTML(inclusiveTaxNote).replace(/\n/g, '<br/>')}
+        ${escapeHTML(inclusiveTaxNote).replace(/\n/g, "<br/>")}
       </div>
     `
-    : '';
+      : "";
 
-  const [receiptTaxCollectorName, receiptTaxCollectorNpwp] = getReceiptFooterTaxCollectorLines(settings);
+  const [receiptTaxCollectorName, receiptTaxCollectorNpwp] =
+    getReceiptFooterTaxCollectorLines(settings);
   const copyFooter = `
     <div class="text-center" style="font-size: 10px; margin-top: 6px;">
       <div style="font-size: 9px; font-weight: bold; line-height: 1.3;">
@@ -229,9 +274,9 @@ const generateThermalReceiptBody = (
     <div class="dashed-line"></div>
 
     <div class="text-center">
-      <div style="font-size: 15px;" class="bold">${escapeHTML(settings.shopName || 'EIGER MART')}</div>
-      ${settings.address ? `<div style="font-size: 10px;">${escapeHTML(settings.address)}</div>` : ''}
-      ${settings.phone ? `<div style="font-size: 10px;">Telp: ${escapeHTML(settings.phone)}</div>` : ''}
+      <div style="font-size: 15px;" class="bold">${escapeHTML(settings.shopName || "Retail POS")}</div>
+      ${settings.address ? `<div style="font-size: 10px;">${escapeHTML(settings.address)}</div>` : ""}
+      ${settings.phone ? `<div style="font-size: 10px;">Telp: ${escapeHTML(settings.phone)}</div>` : ""}
     </div>
 
     <div class="dashed-line"></div>
@@ -244,11 +289,15 @@ const generateThermalReceiptBody = (
       <tr>
         <td class="text-left" colspan="2">Kasir: <strong>${escapeHTML(cashierName)}</strong></td>
       </tr>
-      ${sale.customerName ? `
+      ${
+        sale.customerName
+          ? `
       <tr>
-        <td colspan="2" class="text-left">Pelanggan: ${escapeHTML(sale.customerName)}${sale.customerPhone ? ` (${escapeHTML(sale.customerPhone)})` : ''}</td>
+        <td colspan="2" class="text-left">Pelanggan: ${escapeHTML(sale.customerName)}${sale.customerPhone ? ` (${escapeHTML(sale.customerPhone)})` : ""}</td>
       </tr>
-      ` : ''}
+      `
+          : ""
+      }
     </table>
 
     <div class="dashed-line"></div>
@@ -264,24 +313,36 @@ const generateThermalReceiptBody = (
         <td class="text-left">Subtotal</td>
         <td class="text-right">${formatMoney(sale.subtotal)}</td>
       </tr>
-      ${sale.discountAmount > 0 ? `
+      ${
+        sale.discountAmount > 0
+          ? `
         <tr>
           <td class="text-left">Diskon</td>
           <td class="text-right">-${formatMoney(sale.discountAmount)}</td>
         </tr>
-      ` : ''}
-      ${hasTaxBreakdown ? `
+      `
+          : ""
+      }
+      ${
+        hasTaxBreakdown
+          ? `
         <tr>
           <td class="text-left">PPN (${taxPercent}%)</td>
           <td class="text-right">${formatMoney(taxAmount)}</td>
         </tr>
-      ` : ''}
-      ${roundingAmount !== 0 ? `
+      `
+          : ""
+      }
+      ${
+        roundingAmount !== 0
+          ? `
         <tr>
           <td class="text-left">Pembulatan</td>
           <td class="text-right">${formatMoney(roundingAmount)}</td>
         </tr>
-      ` : ''}
+      `
+          : ""
+      }
       <tr>
         <td class="text-left bold" style="font-size: 13px; padding-top: 3px;">TOTAL</td>
         <td class="text-right bold" style="font-size: 13px; padding-top: 3px;">${formatMoney(sale.totalAmount)}</td>
@@ -295,7 +356,9 @@ const generateThermalReceiptBody = (
         <td class="text-left">Pembayaran</td>
         <td class="text-right bold">${escapeHTML(formatPaymentMethodLabel(sale))}</td>
       </tr>
-      ${sale.paymentMode === 'Cash' && sale.receivedAmount > 0 ? `
+      ${
+        sale.paymentMode === "Cash" && sale.receivedAmount > 0
+          ? `
         <tr>
           <td class="text-left">Bayar</td>
           <td class="text-right">${formatMoney(sale.receivedAmount)}</td>
@@ -304,7 +367,9 @@ const generateThermalReceiptBody = (
           <td class="text-left">Kembali</td>
           <td class="text-right">${formatMoney(sale.changeAmount)}</td>
         </tr>
-      ` : ''}
+      `
+          : ""
+      }
     </table>
 
     ${edcRowsTable}
@@ -318,7 +383,10 @@ const generateThermalReceiptBody = (
   `;
 };
 
-const generateThermalDocumentHTML = (contentHtml: string, title: string): string => {
+const generateThermalDocumentHTML = (
+  contentHtml: string,
+  title: string,
+): string => {
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -373,46 +441,56 @@ const generateThermalDocumentHTML = (contentHtml: string, title: string): string
 const generateA4ReceiptBody = (
   sale: Sale,
   settings: ShopSettings,
-  copyType: 'customer' | 'merchant'
+  copyType: "customer" | "merchant",
 ): string => {
   sale = applyRetailInclusiveTaxToSale(sale, {
     defaultTaxPercent: settings.defaultTaxPercent,
     showTaxOnReceipt: settings.showTaxOnReceipt,
   });
-  const currency = settings.currencySymbol || 'Rp';
+  const currency = settings.currencySymbol || "Rp";
   const formatMoney = (val: number) =>
-    `${currency} ${Number(val || 0).toLocaleString('id-ID')}`;
+    `${currency} ${Number(val || 0).toLocaleString("id-ID")}`;
 
-  const dateFormatted = new Date(sale.dateTime).toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
+  const dateFormatted = new Date(sale.dateTime).toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
   });
 
-  const timeFormatted = new Date(sale.dateTime).toLocaleTimeString('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
+  const timeFormatted = new Date(sale.dateTime).toLocaleTimeString("id-ID", {
+    hour: "2-digit",
+    minute: "2-digit",
   });
 
   const cashierName = getReceiptCashierName(sale);
   const showTax = settings.showTaxOnReceipt !== false;
-  const taxPercent = typeof sale.taxPercent === 'number' && sale.taxPercent > 0 ? sale.taxPercent : DEFAULT_RETAIL_TAX_PERCENT;
-  const taxAmount = sale.taxAmount > 0 ? sale.taxAmount : Math.round((sale.subtotal - sale.discountAmount) * (taxPercent / 100));
+  const taxPercent =
+    typeof sale.taxPercent === "number" && sale.taxPercent > 0
+      ? sale.taxPercent
+      : DEFAULT_RETAIL_TAX_PERCENT;
+  const taxAmount =
+    sale.taxAmount > 0
+      ? sale.taxAmount
+      : Math.round((sale.subtotal - sale.discountAmount) * (taxPercent / 100));
   const roundingAmount = sale.roundingAmount || 0;
   const hasTaxBreakdown = showTax && taxPercent > 0;
-  const mid = sale.edcMerchantId || settings.merchantId || '';
-  const merchantName = sale.edcMerchantName || settings.merchantName || settings.shopName || '';
-  const inclusiveTaxNote = settings.inclusiveTaxNote || DEFAULT_INCLUSIVE_TAX_NOTE;
+  const mid = sale.edcMerchantId || settings.merchantId || "";
+  const merchantName =
+    sale.edcMerchantName || settings.merchantName || settings.shopName || "";
+  const inclusiveTaxNote =
+    settings.inclusiveTaxNote || DEFAULT_INCLUSIVE_TAX_NOTE;
   const isCard = isCardPaymentMode(sale);
-  const maskedCard = isCard && sale.edcCardNo ? formatMaskedCardNo(sale.edcCardNo) : '';
-  const [a4TaxCollectorName, a4TaxCollectorNpwp] = getReceiptFooterTaxCollectorLines(settings);
+  const maskedCard =
+    isCard && sale.edcCardNo ? formatMaskedCardNo(sale.edcCardNo) : "";
+  const [a4TaxCollectorName, a4TaxCollectorNpwp] =
+    getReceiptFooterTaxCollectorLines(settings);
 
   return `
   <div class="center">
-    <h2 style="margin: 2px 0 4px 0;">${escapeHTML(settings.shopName || 'EIGER MART')}</h2>
-    ${settings.address ? `<div>${escapeHTML(settings.address)}</div>` : ''}
-    ${settings.phone ? `<div>Telp: ${escapeHTML(settings.phone)}</div>` : ''}
-    ${settings.gstNumber ? `<div>NPWP/GST: ${escapeHTML(settings.gstNumber)}</div>` : ''}
+    <h2 style="margin: 2px 0 4px 0;">${escapeHTML(settings.shopName || "Retail POS")}</h2>
+    ${settings.address ? `<div>${escapeHTML(settings.address)}</div>` : ""}
+    ${settings.phone ? `<div>Telp: ${escapeHTML(settings.phone)}</div>` : ""}
+    ${settings.gstNumber ? `<div>NPWP/GST: ${escapeHTML(settings.gstNumber)}</div>` : ""}
   </div>
 
   <div class="divider"></div>
@@ -425,11 +503,15 @@ const generateA4ReceiptBody = (
     <tr>
       <td colspan="2"><strong>Kasir:</strong> ${escapeHTML(cashierName)}</td>
     </tr>
-    ${sale.customerName ? `
+    ${
+      sale.customerName
+        ? `
       <tr>
-        <td colspan="2"><strong>Pelanggan:</strong> ${escapeHTML(sale.customerName)}${sale.customerPhone ? ` (${escapeHTML(sale.customerPhone)})` : ''}</td>
+        <td colspan="2"><strong>Pelanggan:</strong> ${escapeHTML(sale.customerName)}${sale.customerPhone ? ` (${escapeHTML(sale.customerPhone)})` : ""}</td>
       </tr>
-    ` : ''}
+    `
+        : ""
+    }
   </table>
 
   <div class="divider"></div>
@@ -444,14 +526,18 @@ const generateA4ReceiptBody = (
       </tr>
     </thead>
     <tbody>
-      ${sale.items.map(item => `
+      ${sale.items
+        .map(
+          (item) => `
         <tr>
           <td>${escapeHTML(item.productName)}</td>
           <td>${item.quantity}</td>
           <td class="right">${formatMoney(item.unitSellingPrice)}</td>
           <td class="right bold">${formatMoney(item.totalPrice)}</td>
         </tr>
-      `).join('')}
+      `,
+        )
+        .join("")}
     </tbody>
   </table>
 
@@ -462,24 +548,36 @@ const generateA4ReceiptBody = (
       <td>Subtotal</td>
       <td class="right">${formatMoney(sale.subtotal)}</td>
     </tr>
-    ${sale.discountAmount > 0 ? `
+    ${
+      sale.discountAmount > 0
+        ? `
       <tr>
         <td>Diskon</td>
         <td class="right">-${formatMoney(sale.discountAmount)}</td>
       </tr>
-    ` : ''}
-    ${hasTaxBreakdown ? `
+    `
+        : ""
+    }
+    ${
+      hasTaxBreakdown
+        ? `
       <tr>
         <td>PPN (${taxPercent}%)</td>
         <td class="right">${formatMoney(taxAmount)}</td>
       </tr>
-    ` : ''}
-    ${roundingAmount !== 0 ? `
+    `
+        : ""
+    }
+    ${
+      roundingAmount !== 0
+        ? `
       <tr>
         <td>Pembulatan</td>
         <td class="right">${formatMoney(roundingAmount)}</td>
       </tr>
-    ` : ''}
+    `
+        : ""
+    }
     <tr class="grand-total">
       <td>TOTAL</td>
       <td class="right">${formatMoney(sale.totalAmount)}</td>
@@ -490,35 +588,52 @@ const generateA4ReceiptBody = (
     Pembayaran: <strong>${escapeHTML(formatPaymentMethodLabel(sale))}</strong>
   </div>
 
-  ${(sale.paymentMode === 'Wristband' || sale.paymentNote?.toLowerCase().includes('coin')) ? `
+  ${
+    sale.paymentMode === "Wristband" ||
+    sale.paymentNote?.toLowerCase().includes("coin")
+      ? `
     <div style="margin-top:6px;font-size:12px;color:#92400e;background:#fef3c7;padding:6px 10px;border-radius:6px;border:1px solid #fde68a;">
-      <strong>EIGER Coin:</strong> LUNAS ${sale.paymentNote ? `(${escapeHTML(sale.paymentNote)})` : ''}
+      <strong>Store Coin:</strong> LUNAS ${sale.paymentNote ? `(${escapeHTML(sale.paymentNote)})` : ""}
     </div>
-  ` : ''}
+  `
+      : ""
+  }
 
-  ${(sale.edcApprovalCode || sale.edcCardNo || sale.edcRrn) ? `
+  ${
+    sale.edcApprovalCode || sale.edcCardNo || sale.edcRrn
+      ? `
     <div style="margin-top:6px;font-size:12px;color:#334155;background:#f8fafc;padding:6px 10px;border-radius:6px;border:1px solid #e2e8f0;line-height:1.5;">
       <div><strong>*** TRANSAKSI EDC ***</strong></div>
-      ${sale.edcBank ? `<div>Bank / Mesin: ${escapeHTML(sale.edcBank)}</div>` : ''}
-      ${maskedCard ? `<div>No. Kartu: ${escapeHTML(maskedCard)}</div>` : ''}
-      ${sale.edcApprovalCode ? `<div>Approval Code: <strong>${escapeHTML(sale.edcApprovalCode)}</strong></div>` : ''}
-      ${sale.edcRrn ? `<div>RRN: ${escapeHTML(sale.edcRrn)}</div>` : ''}
-      ${sale.edcTerminalId ? `<div>TID: ${escapeHTML(sale.edcTerminalId)}</div>` : ''}
-      ${mid ? `<div>MID: ${escapeHTML(mid)}</div>` : ''}
-      ${merchantName ? `<div>Merchant: ${escapeHTML(merchantName)}</div>` : ''}
+      ${sale.edcBank ? `<div>Bank / Mesin: ${escapeHTML(sale.edcBank)}</div>` : ""}
+      ${maskedCard ? `<div>No. Kartu: ${escapeHTML(maskedCard)}</div>` : ""}
+      ${sale.edcApprovalCode ? `<div>Approval Code: <strong>${escapeHTML(sale.edcApprovalCode)}</strong></div>` : ""}
+      ${sale.edcRrn ? `<div>RRN: ${escapeHTML(sale.edcRrn)}</div>` : ""}
+      ${sale.edcTerminalId ? `<div>TID: ${escapeHTML(sale.edcTerminalId)}</div>` : ""}
+      ${mid ? `<div>MID: ${escapeHTML(mid)}</div>` : ""}
+      ${merchantName ? `<div>Merchant: ${escapeHTML(merchantName)}</div>` : ""}
     </div>
-  ` : ''}
+  `
+      : ""
+  }
 
-  ${(!showTax && !hasTaxBreakdown) ? `
+  ${
+    !showTax && !hasTaxBreakdown
+      ? `
     <div style="margin-top:10px;font-size:10.5px;color:#475569;background:#f8fafc;padding:8px 12px;border-radius:6px;border:1px solid #e2e8f0;text-align:center;line-height:1.4;">
-      ${escapeHTML(inclusiveTaxNote).replace(/\n/g, '<br/>')}
+      ${escapeHTML(inclusiveTaxNote).replace(/\n/g, "<br/>")}
     </div>
-  ` : ''}
+  `
+      : ""
+  }
 
-  ${sale.paymentMode === 'Cash' && sale.receivedAmount > 0 ? `
+  ${
+    sale.paymentMode === "Cash" && sale.receivedAmount > 0
+      ? `
     <div>Bayar: ${formatMoney(sale.receivedAmount)}</div>
     <div>Kembali: ${formatMoney(sale.changeAmount)}</div>
-  ` : ''}
+  `
+      : ""
+  }
 
   <div style="margin-top:20px; display:flex; justify-content:space-between; font-size: 11px;">
     <div>
@@ -537,7 +652,7 @@ const generateA4ReceiptBody = (
 const generateA4DocumentHTML = (
   sale: Sale,
   settings: ShopSettings,
-  copyType: 'customer' | 'merchant'
+  copyType: "customer" | "merchant",
 ): string => {
   const body = generateA4ReceiptBody(sale, settings, copyType);
   return `<!DOCTYPE html>
@@ -581,7 +696,7 @@ export const generateSingleReceiptHTML = (
   sale: Sale,
   settings: ShopSettings,
   isThermal: boolean,
-  copyType: 'customer' | 'merchant' = 'customer'
+  copyType: "customer" | "merchant" = "customer",
 ): string => {
   if (isThermal) {
     const body = generateThermalReceiptBody(sale, settings, copyType);
@@ -593,22 +708,22 @@ export const generateSingleReceiptHTML = (
 export const generateCombinedPrintHTML = (
   sale: Sale,
   settings: ShopSettings,
-  isThermal: boolean
+  isThermal: boolean,
 ): string => {
-  return generateSingleReceiptHTML(sale, settings, isThermal, 'customer');
+  return generateSingleReceiptHTML(sale, settings, isThermal, "customer");
 };
 
 const generatePrintHTML = (
   sale: Sale,
   settings: ShopSettings,
   isThermal: boolean,
-  copyType: ReceiptCopyType = 'both'
+  copyType: ReceiptCopyType = "both",
 ): string => {
-  if (copyType === 'customer') {
-    return generateSingleReceiptHTML(sale, settings, isThermal, 'customer');
+  if (copyType === "customer") {
+    return generateSingleReceiptHTML(sale, settings, isThermal, "customer");
   }
-  if (copyType === 'merchant') {
-    return generateSingleReceiptHTML(sale, settings, isThermal, 'merchant');
+  if (copyType === "merchant") {
+    return generateSingleReceiptHTML(sale, settings, isThermal, "merchant");
   }
   return generateCombinedPrintHTML(sale, settings, isThermal);
 };
@@ -620,7 +735,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   onClose,
   autoPrint = false,
 }) => {
-  const [printFormat, setPrintFormat] = useState<'thermal' | 'a4'>(settings.receiptType || 'thermal');
+  const [printFormat, setPrintFormat] = useState<"thermal" | "a4">(
+    settings.receiptType || "thermal",
+  );
   const [printError, setPrintError] = useState<string | null>(null);
   const [isPrinting, setIsPrinting] = useState<boolean>(false);
   const [displaySale, setDisplaySale] = useState<Sale | null>(null);
@@ -643,7 +760,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
       }),
     );
     setIsHydratingItems(true);
-    void SalesHistoryApiService.hydrateSaleForReceipt(sale).then(hydrated => {
+    void SalesHistoryApiService.hydrateSaleForReceipt(sale).then((hydrated) => {
       setDisplaySale(
         applyRetailInclusiveTaxToSale(hydrated, {
           defaultTaxPercent: settings.defaultTaxPercent,
@@ -656,7 +773,13 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
   // Handle direct automatic print on checkout completion
   useEffect(() => {
-    if (isOpen && sale && autoPrint && !hasAutoPrintedRef.current && !isHydratingItems) {
+    if (
+      isOpen &&
+      sale &&
+      autoPrint &&
+      !hasAutoPrintedRef.current &&
+      !isHydratingItems
+    ) {
       hasAutoPrintedRef.current = true;
       const timer = setTimeout(() => {
         void handlePrint();
@@ -668,17 +791,23 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   if (!isOpen || !sale) return null;
 
   const receiptSale = displaySale ?? sale;
-  const currency = settings.currencySymbol || 'Rp';
-  const formatMoney = (val: number) => `${currency} ${Number(val || 0).toLocaleString('id-ID')}`;
+  const currency = settings.currencySymbol || "Rp";
+  const formatMoney = (val: number) =>
+    `${currency} ${Number(val || 0).toLocaleString("id-ID")}`;
   const cashierName = getReceiptCashierName(receiptSale);
 
-  const handlePrint = async (_targetCopy: ReceiptCopyType = 'customer') => {
+  const handlePrint = async (_targetCopy: ReceiptCopyType = "customer") => {
     setPrintError(null);
     setIsPrinting(true);
-    const isThermal = printFormat === 'thermal';
-    const isCash = receiptSale.paymentMode === 'Cash';
+    const isThermal = printFormat === "thermal";
+    const isCash = receiptSale.paymentMode === "Cash";
 
-    const receiptHtml = generateSingleReceiptHTML(receiptSale, settings, isThermal, 'customer');
+    const receiptHtml = generateSingleReceiptHTML(
+      receiptSale,
+      settings,
+      isThermal,
+      "customer",
+    );
 
     try {
       // If running inside Electron desktop app, print directly & silently without showing OS print dialog
@@ -686,16 +815,17 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         const res = await (window as any).electronAPI.printReceipt({
           htmlContent: receiptHtml,
           silent: true,
-          deviceName: settings.selectedPrinter || '',
+          deviceName: settings.selectedPrinter || "",
           openCashDrawer: isCash,
           paymentMode: receiptSale.paymentMode,
         });
-        if (!res?.success) setPrintError(res?.message || 'Gagal mencetak struk.');
+        if (!res?.success)
+          setPrintError(res?.message || "Gagal mencetak struk.");
         return;
       }
 
       // Browser popup print fallback:
-      const printWindow = window.open('', '_blank', 'width=450,height=650');
+      const printWindow = window.open("", "_blank", "width=450,height=650");
       if (printWindow) {
         printWindow.document.open();
         printWindow.document.write(receiptHtml);
@@ -715,10 +845,14 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
           }, 250);
         };
       } else {
-        setPrintError('Printed Error: Browser popup blocked. Please allow popup windows to print.');
+        setPrintError(
+          "Printed Error: Browser popup blocked. Please allow popup windows to print.",
+        );
       }
     } catch (err: any) {
-      setPrintError(`Printer Error: ${err?.message || 'Terjadi kesalahan saat memproses pencetakan.'}`);
+      setPrintError(
+        `Printer Error: ${err?.message || "Terjadi kesalahan saat memproses pencetakan."}`,
+      );
     } finally {
       setIsPrinting(false);
     }
@@ -729,30 +863,31 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
     const s = receiptSale;
     try {
       const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: printFormat === 'thermal' ? [80, 220] : 'a4',
+        orientation: "portrait",
+        unit: "mm",
+        format: printFormat === "thermal" ? [80, 220] : "a4",
       });
 
-      const font = 'helvetica';
-      const [pdfTaxCollectorName, pdfTaxCollectorNpwp] = getReceiptFooterTaxCollectorLines(settings);
+      const font = "helvetica";
+      const [pdfTaxCollectorName, pdfTaxCollectorNpwp] =
+        getReceiptFooterTaxCollectorLines(settings);
 
       const renderThermalPage = (footerNote: string) => {
         let y = 8;
-        doc.setFont(font, 'bold');
+        doc.setFont(font, "bold");
         doc.setFontSize(11);
-        doc.text(settings.shopName || 'EIGER MART', 40, y, { align: 'center' });
+        doc.text(settings.shopName || "Retail POS", 40, y, { align: "center" });
         y += 5;
 
-        doc.setFont(font, 'normal');
+        doc.setFont(font, "normal");
         doc.setFontSize(8);
         if (settings.address) {
           const addrLines = doc.splitTextToSize(settings.address, 70);
-          doc.text(addrLines, 40, y, { align: 'center' });
+          doc.text(addrLines, 40, y, { align: "center" });
           y += addrLines.length * 3.5;
         }
         if (settings.phone) {
-          doc.text(`Telp: ${settings.phone}`, 40, y, { align: 'center' });
+          doc.text(`Telp: ${settings.phone}`, 40, y, { align: "center" });
           y += 4;
         }
 
@@ -760,11 +895,13 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         y += 5;
 
         doc.text(`No: ${s.invoiceNumber}`, 5, y);
-        doc.text(new Date(s.dateTime).toLocaleDateString('id-ID'), 75, y, { align: 'right' });
+        doc.text(new Date(s.dateTime).toLocaleDateString("id-ID"), 75, y, {
+          align: "right",
+        });
         y += 4;
-        doc.setFont(font, 'bold');
+        doc.setFont(font, "bold");
         doc.text(`Kasir: ${cashierName}`, 5, y);
-        doc.setFont(font, 'normal');
+        doc.setFont(font, "normal");
         y += 4;
 
         if (s.customerName) {
@@ -775,13 +912,17 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         doc.line(5, y, 75, y);
         y += 4;
 
-        s.items.forEach(item => {
-          doc.setFont(font, 'bold');
+        s.items.forEach((item) => {
+          doc.setFont(font, "bold");
           doc.text(item.productName.substring(0, 32), 5, y);
           y += 3.5;
-          doc.setFont(font, 'normal');
-          doc.text(`${item.quantity} x ${formatMoney(item.unitSellingPrice)}`, 7, y);
-          doc.text(formatMoney(item.totalPrice), 75, y, { align: 'right' });
+          doc.setFont(font, "normal");
+          doc.text(
+            `${item.quantity} x ${formatMoney(item.unitSellingPrice)}`,
+            7,
+            y,
+          );
+          doc.text(formatMoney(item.totalPrice), 75, y, { align: "right" });
           y += 4;
         });
 
@@ -789,51 +930,68 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         y += 4;
 
         doc.text(`Subtotal:`, 5, y);
-        doc.text(formatMoney(s.subtotal), 75, y, { align: 'right' });
+        doc.text(formatMoney(s.subtotal), 75, y, { align: "right" });
         y += 4;
 
         if (s.discountAmount > 0) {
           doc.text(`Diskon:`, 5, y);
-          doc.text(`-${formatMoney(s.discountAmount)}`, 75, y, { align: 'right' });
+          doc.text(`-${formatMoney(s.discountAmount)}`, 75, y, {
+            align: "right",
+          });
           y += 4;
         }
 
         const showTax = settings.showTaxOnReceipt !== false;
-        const hasTaxBreakdown = s.taxAmount > 0 || (showTax && (s.taxPercent ?? 0) > 0);
+        const hasTaxBreakdown =
+          s.taxAmount > 0 || (showTax && (s.taxPercent ?? 0) > 0);
         if (hasTaxBreakdown) {
-          const taxPercent = typeof s.taxPercent === 'number' && s.taxPercent > 0 ? s.taxPercent : DEFAULT_RETAIL_TAX_PERCENT;
-          const taxAmt = s.taxAmount > 0 ? s.taxAmount : Math.round((s.subtotal - s.discountAmount) * (taxPercent / 100));
+          const taxPercent =
+            typeof s.taxPercent === "number" && s.taxPercent > 0
+              ? s.taxPercent
+              : DEFAULT_RETAIL_TAX_PERCENT;
+          const taxAmt =
+            s.taxAmount > 0
+              ? s.taxAmount
+              : Math.round(
+                  (s.subtotal - s.discountAmount) * (taxPercent / 100),
+                );
           doc.text(`PPN (${taxPercent}%):`, 5, y);
-          doc.text(formatMoney(taxAmt), 75, y, { align: 'right' });
+          doc.text(formatMoney(taxAmt), 75, y, { align: "right" });
           y += 4;
         }
 
-        doc.setFont(font, 'bold');
+        doc.setFont(font, "bold");
         doc.setFontSize(10);
         doc.text(`TOTAL:`, 45, y);
-        doc.text(formatMoney(s.totalAmount), 75, y, { align: 'right' });
+        doc.text(formatMoney(s.totalAmount), 75, y, { align: "right" });
         y += 5;
 
         doc.setFontSize(8);
-        doc.setFont(font, 'normal');
+        doc.setFont(font, "normal");
         doc.text(`Bayar: ${formatPaymentMethodLabel(s)}`, 5, y);
-        if (s.paymentMode === 'Cash' && s.receivedAmount) {
-          doc.text(`Diterima: ${formatMoney(s.receivedAmount)} | Kembali: ${formatMoney(s.changeAmount)}`, 75, y, { align: 'right' });
+        if (s.paymentMode === "Cash" && s.receivedAmount) {
+          doc.text(
+            `Diterima: ${formatMoney(s.receivedAmount)} | Kembali: ${formatMoney(s.changeAmount)}`,
+            75,
+            y,
+            { align: "right" },
+          );
         }
         y += 5;
 
         if (s.edcApprovalCode || s.edcCardNo || s.edcRrn) {
           doc.setFontSize(7);
-          doc.setFont(font, 'bold');
-          doc.text(`*** TRANSAKSI EDC ***`, 40, y, { align: 'center' });
+          doc.setFont(font, "bold");
+          doc.text(`*** TRANSAKSI EDC ***`, 40, y, { align: "center" });
           y += 3.5;
-          doc.setFont(font, 'normal');
+          doc.setFont(font, "normal");
           if (s.edcBank) {
             doc.text(`Bank / Mesin: ${s.edcBank}`, 5, y);
             y += 3.5;
           }
           const isCardPdf = isCardPaymentMode(s);
-          const maskedCardPdf = isCardPdf && s.edcCardNo ? formatMaskedCardNo(s.edcCardNo) : '';
+          const maskedCardPdf =
+            isCardPdf && s.edcCardNo ? formatMaskedCardNo(s.edcCardNo) : "";
           if (maskedCardPdf) {
             doc.text(`No. Kartu: ${maskedCardPdf}`, 5, y);
             y += 3.5;
@@ -846,91 +1004,106 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             doc.text(`RRN: ${s.edcRrn}`, 5, y);
             y += 3.5;
           }
-          const tid = s.edcTerminalId ? `TID: ${s.edcTerminalId}` : '';
-          const midPdf = s.edcMerchantId || settings.merchantId ? `MID: ${s.edcMerchantId || settings.merchantId}` : '';
+          const tid = s.edcTerminalId ? `TID: ${s.edcTerminalId}` : "";
+          const midPdf =
+            s.edcMerchantId || settings.merchantId
+              ? `MID: ${s.edcMerchantId || settings.merchantId}`
+              : "";
           if (tid || midPdf) {
-            doc.text([tid, midPdf].filter(Boolean).join(' | '), 5, y);
+            doc.text([tid, midPdf].filter(Boolean).join(" | "), 5, y);
             y += 3.5;
           }
         }
 
         if (!showTax && !hasTaxBreakdown) {
           doc.setFontSize(6.5);
-          const inclusiveLines = doc.splitTextToSize(settings.inclusiveTaxNote || DEFAULT_INCLUSIVE_TAX_NOTE, 70);
-          doc.text(inclusiveLines, 40, y, { align: 'center' });
-          y += (inclusiveLines.length * 3) + 2;
+          const inclusiveLines = doc.splitTextToSize(
+            settings.inclusiveTaxNote || DEFAULT_INCLUSIVE_TAX_NOTE,
+            70,
+          );
+          doc.text(inclusiveLines, 40, y, { align: "center" });
+          y += inclusiveLines.length * 3 + 2;
         }
 
         y += 2;
-        doc.setFont(font, 'bold');
+        doc.setFont(font, "bold");
         doc.setFontSize(7);
         const footerNameLines = doc.splitTextToSize(pdfTaxCollectorName, 70);
-        doc.text(footerNameLines, 40, y, { align: 'center' });
+        doc.text(footerNameLines, 40, y, { align: "center" });
         y += footerNameLines.length * 3;
-        doc.text(pdfTaxCollectorNpwp, 40, y, { align: 'center' });
+        doc.text(pdfTaxCollectorNpwp, 40, y, { align: "center" });
         y += 4;
-        doc.setFont(font, 'normal');
+        doc.setFont(font, "normal");
         doc.setFontSize(8);
-        doc.text(footerNote, 40, y, { align: 'center' });
+        doc.text(footerNote, 40, y, { align: "center" });
       };
 
-      if (printFormat === 'thermal') {
-        renderThermalPage('*** Terima Kasih Telah Berbelanja ***');
+      if (printFormat === "thermal") {
+        renderThermalPage("*** Terima Kasih Telah Berbelanja ***");
       } else {
         // A4 Format (Single page official invoice)
         const renderA4Page = () => {
           let y = 15;
-          doc.setFont(font, 'bold');
+          doc.setFont(font, "bold");
           doc.setFontSize(16);
-          doc.text(settings.shopName || 'EIGER MART', 15, y);
+          doc.text(settings.shopName || "Retail POS", 15, y);
           y += 6;
 
           doc.setFontSize(9);
-          doc.setFont(font, 'normal');
-          if (settings.address) doc.text(settings.address, 15, y), y += 4;
-          if (settings.phone) doc.text(`Phone: ${settings.phone}`, 15, y), y += 4;
+          doc.setFont(font, "normal");
+          if (settings.address) (doc.text(settings.address, 15, y), (y += 4));
+          if (settings.phone)
+            (doc.text(`Phone: ${settings.phone}`, 15, y), (y += 4));
 
-          doc.setFont(font, 'bold');
+          doc.setFont(font, "bold");
           doc.setFontSize(14);
-          doc.text('FAKTUR PENJUALAN', 195, 18, { align: 'right' });
+          doc.text("FAKTUR PENJUALAN", 195, 18, { align: "right" });
           doc.setFontSize(10);
-          doc.setFont(font, 'normal');
-          doc.text(`No Faktur: ${s.invoiceNumber}`, 195, 24, { align: 'right' });
-          doc.text(`Tanggal: ${new Date(s.dateTime).toLocaleString('id-ID')}`, 195, 29, { align: 'right' });
-          doc.text(`Kasir: ${cashierName}`, 195, 34, { align: 'right' });
+          doc.setFont(font, "normal");
+          doc.text(`No Faktur: ${s.invoiceNumber}`, 195, 24, {
+            align: "right",
+          });
+          doc.text(
+            `Tanggal: ${new Date(s.dateTime).toLocaleString("id-ID")}`,
+            195,
+            29,
+            { align: "right" },
+          );
+          doc.text(`Kasir: ${cashierName}`, 195, 34, { align: "right" });
 
           y += 6;
           doc.line(15, y, 195, y);
           y += 8;
 
           if (s.customerName) {
-            doc.setFont(font, 'bold');
-            doc.text('Detail Pelanggan:', 15, y);
+            doc.setFont(font, "bold");
+            doc.text("Detail Pelanggan:", 15, y);
             y += 4;
-            doc.setFont(font, 'normal');
+            doc.setFont(font, "normal");
             doc.text(`Nama: ${s.customerName}`, 15, y);
-            if (s.customerPhone) doc.text(`Telepon: ${s.customerPhone}`, 100, y);
+            if (s.customerPhone)
+              doc.text(`Telepon: ${s.customerPhone}`, 100, y);
             y += 8;
           }
 
           // Table Header
           doc.setFillColor(240, 240, 240);
-          doc.rect(15, y, 180, 8, 'F');
-          doc.setFont(font, 'bold');
-          doc.text('#', 18, y + 5.5);
-          doc.text('Nama Produk', 30, y + 5.5);
-          doc.text('Harga Satuan', 120, y + 5.5);
-          doc.text('Qty', 160, y + 5.5);
-          doc.text('Total', 190, y + 5.5, { align: 'right' });
+          doc.rect(15, y, 180, 8, "F");
+          doc.setFont(font, "bold");
+          doc.text("#", 18, y + 5.5);
+          doc.text("Nama Produk", 30, y + 5.5);
+          doc.text("Harga Satuan", 120, y + 5.5);
+          doc.text("Qty", 160, y + 5.5);
+          doc.text("Total", 190, y + 5.5, { align: "right" });
           y += 10;
 
-          doc.setFont(font, 'normal');
+          doc.setFont(font, "normal");
           s.items.forEach((item, idx) => {
             doc.text(`${idx + 1}`, 18, y);
             doc.text(item.productName.substring(0, 40), 30, y);
             doc.text(formatMoney(item.unitSellingPrice), 120, y);
             doc.text(`${item.quantity}`, 160, y);
-            doc.text(formatMoney(item.totalPrice), 190, y, { align: 'right' });
+            doc.text(formatMoney(item.totalPrice), 190, y, { align: "right" });
             y += 6;
           });
 
@@ -939,63 +1112,97 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
           y += 8;
 
           doc.text(`Subtotal:`, 140, y);
-          doc.text(formatMoney(s.subtotal), 190, y, { align: 'right' });
+          doc.text(formatMoney(s.subtotal), 190, y, { align: "right" });
           y += 5;
 
           if (s.discountAmount > 0) {
             doc.text(`Diskon:`, 140, y);
-            doc.text(`-${formatMoney(s.discountAmount)}`, 190, y, { align: 'right' });
+            doc.text(`-${formatMoney(s.discountAmount)}`, 190, y, {
+              align: "right",
+            });
             y += 5;
           }
 
           const showTax = settings.showTaxOnReceipt !== false;
-          const hasTaxBreakdown = s.taxAmount > 0 || (showTax && (s.taxPercent ?? 0) > 0);
+          const hasTaxBreakdown =
+            s.taxAmount > 0 || (showTax && (s.taxPercent ?? 0) > 0);
           if (hasTaxBreakdown) {
-            const taxPercent = typeof s.taxPercent === 'number' && s.taxPercent > 0 ? s.taxPercent : DEFAULT_RETAIL_TAX_PERCENT;
-            const taxAmt = s.taxAmount > 0 ? s.taxAmount : Math.round((s.subtotal - s.discountAmount) * (taxPercent / 100));
+            const taxPercent =
+              typeof s.taxPercent === "number" && s.taxPercent > 0
+                ? s.taxPercent
+                : DEFAULT_RETAIL_TAX_PERCENT;
+            const taxAmt =
+              s.taxAmount > 0
+                ? s.taxAmount
+                : Math.round(
+                    (s.subtotal - s.discountAmount) * (taxPercent / 100),
+                  );
             doc.text(`PPN (${taxPercent}%):`, 140, y);
-            doc.text(formatMoney(taxAmt), 190, y, { align: 'right' });
+            doc.text(formatMoney(taxAmt), 190, y, { align: "right" });
             y += 5;
           }
 
-          doc.setFont(font, 'bold');
+          doc.setFont(font, "bold");
           doc.setFontSize(12);
           doc.text(`Grand Total:`, 140, y);
-          doc.text(formatMoney(s.totalAmount), 190, y, { align: 'right' });
+          doc.text(formatMoney(s.totalAmount), 190, y, { align: "right" });
           y += 10;
 
           doc.setFontSize(9);
-          doc.setFont(font, 'normal');
+          doc.setFont(font, "normal");
           doc.text(`Metode Pembayaran: ${formatPaymentMethodLabel(s)}`, 15, y);
-          if (s.paymentMode === 'Cash' && s.receivedAmount) {
-            doc.text(`Diterima: ${formatMoney(s.receivedAmount)} | Kembalian: ${formatMoney(s.changeAmount)}`, 15, y + 4);
+          if (s.paymentMode === "Cash" && s.receivedAmount) {
+            doc.text(
+              `Diterima: ${formatMoney(s.receivedAmount)} | Kembalian: ${formatMoney(s.changeAmount)}`,
+              15,
+              y + 4,
+            );
           }
 
           let noteY = y + 8;
           if (s.edcApprovalCode || s.edcCardNo || s.edcRrn) {
             const isCardPdf = isCardPaymentMode(s);
-            const cardInfo = isCardPdf && s.edcCardNo ? ` | No. Kartu: ${formatMaskedCardNo(s.edcCardNo)}` : '';
-            const edcLine = `*** TRANSAKSI EDC *** | Bank: ${s.edcBank || 'Danamon'}${cardInfo} | Appr: ${s.edcApprovalCode || 'OK'} | RRN: ${s.edcRrn || '-'}`;
+            const cardInfo =
+              isCardPdf && s.edcCardNo
+                ? ` | No. Kartu: ${formatMaskedCardNo(s.edcCardNo)}`
+                : "";
+            const edcLine = `*** TRANSAKSI EDC *** | Bank: ${s.edcBank || "Danamon"}${cardInfo} | Appr: ${s.edcApprovalCode || "OK"} | RRN: ${s.edcRrn || "-"}`;
             doc.text(edcLine, 15, noteY);
             noteY += 4;
-            const tidMidLine = `TID: ${s.edcTerminalId || '-'} | MID: ${s.edcMerchantId || settings.merchantId || '-'}`;
+            const tidMidLine = `TID: ${s.edcTerminalId || "-"} | MID: ${s.edcMerchantId || settings.merchantId || "-"}`;
             doc.text(tidMidLine, 15, noteY);
             noteY += 4;
           }
           if (!showTax && !hasTaxBreakdown) {
-            const inclusiveLines = doc.splitTextToSize(settings.inclusiveTaxNote || DEFAULT_INCLUSIVE_TAX_NOTE, 110);
+            const inclusiveLines = doc.splitTextToSize(
+              settings.inclusiveTaxNote || DEFAULT_INCLUSIVE_TAX_NOTE,
+              110,
+            );
             doc.text(inclusiveLines, 15, noteY);
           }
 
-          doc.setFont(font, 'bold');
+          doc.setFont(font, "bold");
           doc.setFontSize(8);
-          const a4FooterNameLines = doc.splitTextToSize(pdfTaxCollectorName, 110);
+          const a4FooterNameLines = doc.splitTextToSize(
+            pdfTaxCollectorName,
+            110,
+          );
           doc.text(a4FooterNameLines, 15, y + 5);
-          doc.text(pdfTaxCollectorNpwp, 15, y + 5 + a4FooterNameLines.length * 4);
-          doc.setFont(font, 'normal');
-          doc.text('*** Terima Kasih Telah Berbelanja ***', 15, y + 10 + a4FooterNameLines.length * 4);
-          doc.text(`Kasir: ${cashierName}`, 195, y + 10, { align: 'right' });
-          doc.text('( .................................... )', 195, y + 25, { align: 'right' });
+          doc.text(
+            pdfTaxCollectorNpwp,
+            15,
+            y + 5 + a4FooterNameLines.length * 4,
+          );
+          doc.setFont(font, "normal");
+          doc.text(
+            "*** Terima Kasih Telah Berbelanja ***",
+            15,
+            y + 10 + a4FooterNameLines.length * 4,
+          );
+          doc.text(`Kasir: ${cashierName}`, 195, y + 10, { align: "right" });
+          doc.text("( .................................... )", 195, y + 25, {
+            align: "right",
+          });
         };
 
         renderA4Page();
@@ -1003,15 +1210,16 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
       doc.save(`${s.invoiceNumber}.pdf`);
     } catch (pdfErr: any) {
-      console.error('[InvoicePDF] Error:', pdfErr);
-      setPrintError(`Gagal membuat PDF: ${pdfErr?.message || 'Terjadi kesalahan.'}`);
+      console.error("[InvoicePDF] Error:", pdfErr);
+      setPrintError(
+        `Gagal membuat PDF: ${pdfErr?.message || "Terjadi kesalahan."}`,
+      );
     }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 backdrop-blur-sm p-4 overflow-y-auto">
       <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in duration-150 my-auto">
-
         {/* Modal Top Toolbar */}
         <div className="no-print flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
           <div className="flex items-center gap-3">
@@ -1037,20 +1245,22 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             {/* Format toggle */}
             <div className="bg-slate-200 dark:bg-slate-700 p-0.5 rounded-xl flex text-xs font-medium">
               <button
-                onClick={() => setPrintFormat('thermal')}
-                className={`px-2.5 py-1 rounded-lg transition ${printFormat === 'thermal'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
+                onClick={() => setPrintFormat("thermal")}
+                className={`px-2.5 py-1 rounded-lg transition ${
+                  printFormat === "thermal"
+                    ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                }`}
               >
                 Struk (80mm)
               </button>
               <button
-                onClick={() => setPrintFormat('a4')}
-                className={`px-2.5 py-1 rounded-lg transition ${printFormat === 'a4'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
+                onClick={() => setPrintFormat("a4")}
+                className={`px-2.5 py-1 rounded-lg transition ${
+                  printFormat === "a4"
+                    ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-sm"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                }`}
               >
                 Faktur A4
               </button>
@@ -1069,8 +1279,11 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         <div className="p-6 overflow-y-auto max-h-[65vh] bg-slate-50 dark:bg-slate-900/50">
           <div
             ref={printableAreaRef}
-            className={`printable-area mx-auto bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 ${printFormat === 'thermal' ? 'max-w-[340px] text-xs font-sans' : 'max-w-xl text-sm font-sans'
-              }`}
+            className={`printable-area mx-auto bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 ${
+              printFormat === "thermal"
+                ? "max-w-[340px] text-xs font-sans"
+                : "max-w-xl text-sm font-sans"
+            }`}
           >
             {/* Header */}
             <div className="text-center pb-4 border-b border-dashed border-slate-300 dark:border-slate-600">
@@ -1081,24 +1294,56 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 </h2>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {settings.merchantName || 'EIGER MART'}
+                {settings.merchantName || "Retail POS"}
               </p>
-              {settings.address && <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">{settings.address}</p>}
-              {settings.phone && <p className="text-slate-500 dark:text-slate-400 text-xs">Telp: {settings.phone}</p>}
+              {settings.address && (
+                <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">
+                  {settings.address}
+                </p>
+              )}
+              {settings.phone && (
+                <p className="text-slate-500 dark:text-slate-400 text-xs">
+                  Telp: {settings.phone}
+                </p>
+              )}
             </div>
 
             {/* Bill Meta */}
             <div className="py-3 border-b border-dashed border-slate-300 dark:border-slate-600 flex justify-between items-start text-xs text-slate-600 dark:text-slate-400">
               <div className="space-y-0.5">
-                <p><span className="font-semibold text-slate-800 dark:text-slate-200">Faktur:</span> {receiptSale.invoiceNumber}</p>
-                <p><span className="font-semibold text-slate-800 dark:text-slate-200">Kasir:</span> <strong className="text-emerald-700 dark:text-emerald-400">{cashierName}</strong></p>
+                <p>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    Faktur:
+                  </span>{" "}
+                  {receiptSale.invoiceNumber}
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    Kasir:
+                  </span>{" "}
+                  <strong className="text-emerald-700 dark:text-emerald-400">
+                    {cashierName}
+                  </strong>
+                </p>
                 {receiptSale.customerName && (
-                  <p><span className="font-semibold text-slate-800 dark:text-slate-200">Pelanggan:</span> {receiptSale.customerName}</p>
+                  <p>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">
+                      Pelanggan:
+                    </span>{" "}
+                    {receiptSale.customerName}
+                  </p>
                 )}
               </div>
               <div className="text-right space-y-0.5">
-                <p>{new Date(receiptSale.dateTime).toLocaleDateString('id-ID')}</p>
-                <p>{new Date(receiptSale.dateTime).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</p>
+                <p>
+                  {new Date(receiptSale.dateTime).toLocaleDateString("id-ID")}
+                </p>
+                <p>
+                  {new Date(receiptSale.dateTime).toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
               </div>
             </div>
 
@@ -1116,7 +1361,10 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                   {isHydratingItems && receiptSale.items.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="py-6 text-center text-slate-400">
+                      <td
+                        colSpan={4}
+                        className="py-6 text-center text-slate-400"
+                      >
                         <Loader2 className="w-5 h-5 animate-spin inline-block mr-2" />
                         Memuat item transaksi…
                       </td>
@@ -1128,8 +1376,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                         {item.productName}
                       </td>
                       <td className="py-1.5 text-center">{item.quantity}</td>
-                      <td className="py-1.5 text-right">{formatMoney(item.unitSellingPrice)}</td>
-                      <td className="py-1.5 text-right font-semibold">{formatMoney(item.totalPrice)}</td>
+                      <td className="py-1.5 text-right">
+                        {formatMoney(item.unitSellingPrice)}
+                      </td>
+                      <td className="py-1.5 text-right font-semibold">
+                        {formatMoney(item.totalPrice)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1148,18 +1400,29 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   <span>-{formatMoney(receiptSale.discountAmount)}</span>
                 </div>
               )}
-              {(receiptSale.taxAmount > 0 || (settings.showTaxOnReceipt !== false && (receiptSale.taxPercent ?? 0) > 0)) && (
+              {(receiptSale.taxAmount > 0 ||
+                (settings.showTaxOnReceipt !== false &&
+                  (receiptSale.taxPercent ?? 0) > 0)) && (
                 <div className="flex justify-between">
                   <span>PPN ({receiptSale.taxPercent || 11}%)</span>
-                  <span>{formatMoney(receiptSale.taxAmount || Math.round((receiptSale.subtotal - receiptSale.discountAmount) * ((receiptSale.taxPercent || 11) / 100)))}</span>
+                  <span>
+                    {formatMoney(
+                      receiptSale.taxAmount ||
+                        Math.round(
+                          (receiptSale.subtotal - receiptSale.discountAmount) *
+                            ((receiptSale.taxPercent || 11) / 100),
+                        ),
+                    )}
+                  </span>
                 </div>
               )}
-              {receiptSale.roundingAmount !== 0 && receiptSale.roundingAmount !== undefined && (
-                <div className="flex justify-between">
-                  <span>Pembulatan</span>
-                  <span>{formatMoney(receiptSale.roundingAmount)}</span>
-                </div>
-              )}
+              {receiptSale.roundingAmount !== 0 &&
+                receiptSale.roundingAmount !== undefined && (
+                  <div className="flex justify-between">
+                    <span>Pembulatan</span>
+                    <span>{formatMoney(receiptSale.roundingAmount)}</span>
+                  </div>
+                )}
               <div className="flex justify-between text-sm font-bold text-slate-900 dark:text-slate-100 pt-1 border-t border-slate-200 dark:border-slate-700">
                 <span>TOTAL</span>
                 <span>{formatMoney(receiptSale.totalAmount)}</span>
@@ -1168,57 +1431,98 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 
             {/* Payment info */}
             <div className="mt-2 p-2 rounded-lg bg-slate-100 dark:bg-slate-700/50 text-xs flex justify-between items-center text-slate-700 dark:text-slate-300">
-              <span>Pembayaran: <strong>{formatPaymentMethodLabel(receiptSale)}</strong></span>
-              {receiptSale.paymentMode === 'Cash' && receiptSale.receivedAmount > 0 && (
-                <span>Bayar: {formatMoney(receiptSale.receivedAmount)} | Kembali: <strong>{formatMoney(receiptSale.changeAmount)}</strong></span>
-              )}
-              {(receiptSale.paymentMode === 'QRIS' || receiptSale.paymentMode === 'UPI') && (
+              <span>
+                Pembayaran:{" "}
+                <strong>{formatPaymentMethodLabel(receiptSale)}</strong>
+              </span>
+              {receiptSale.paymentMode === "Cash" &&
+                receiptSale.receivedAmount > 0 && (
+                  <span>
+                    Bayar: {formatMoney(receiptSale.receivedAmount)} | Kembali:{" "}
+                    <strong>{formatMoney(receiptSale.changeAmount)}</strong>
+                  </span>
+                )}
+              {(receiptSale.paymentMode === "QRIS" ||
+                receiptSale.paymentMode === "UPI") && (
                 <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">
                   ✓ LUNAS VIA QRIS
                 </span>
               )}
-              {(receiptSale.paymentMode === 'Wristband' || receiptSale.paymentNote?.toLowerCase().includes('coin')) && (
+              {(receiptSale.paymentMode === "Wristband" ||
+                receiptSale.paymentNote?.toLowerCase().includes("coin")) && (
                 <span className="text-amber-600 dark:text-amber-400 font-bold text-[11px]">
-                  ✓ LUNAS VIA EIGER COIN
+                  ✓ LUNAS VIA App COIN
                 </span>
               )}
-              {(receiptSale.paymentMode === 'Card' || receiptSale.paymentMode === 'Credit') && (
+              {(receiptSale.paymentMode === "Card" ||
+                receiptSale.paymentMode === "Credit") && (
                 <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">
-                  ✓ LUNAS VIA EDC {receiptSale.edcBank ? receiptSale.edcBank.toUpperCase() : ''}
+                  ✓ LUNAS VIA EDC{" "}
+                  {receiptSale.edcBank ? receiptSale.edcBank.toUpperCase() : ""}
                 </span>
               )}
             </div>
 
-            {(receiptSale.paymentMode === 'Wristband' || receiptSale.paymentNote?.toLowerCase().includes('coin')) && (
+            {(receiptSale.paymentMode === "Wristband" ||
+              receiptSale.paymentNote?.toLowerCase().includes("coin")) && (
               <div className="mt-1.5 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[10px] space-y-0.5 text-amber-900 dark:text-amber-200 font-mono">
                 <div className="flex justify-between font-bold">
-                  <span>EIGER COIN (WRISTBAND NFC)</span>
-                  <span className="text-amber-700 dark:text-amber-300">LUNAS</span>
+                  <span>App COIN (WRISTBAND NFC)</span>
+                  <span className="text-amber-700 dark:text-amber-300">
+                    LUNAS
+                  </span>
                 </div>
-                {receiptSale.paymentNote && <div>{receiptSale.paymentNote}</div>}
+                {receiptSale.paymentNote && (
+                  <div>{receiptSale.paymentNote}</div>
+                )}
               </div>
             )}
 
-            {(receiptSale.edcApprovalCode || receiptSale.edcCardNo || receiptSale.edcRrn) && (
+            {(receiptSale.edcApprovalCode ||
+              receiptSale.edcCardNo ||
+              receiptSale.edcRrn) && (
               <div className="mt-1.5 p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[10px] space-y-0.5 text-emerald-900 dark:text-emerald-200 font-mono">
                 <div className="flex justify-between font-bold">
                   <span>*** TRANSAKSI EDC ***</span>
                   <span className="text-emerald-700 dark:text-emerald-300">
-                    {receiptSale.edcApprovalCode ? `APPR: ${receiptSale.edcApprovalCode}` : 'LUNAS'}
+                    {receiptSale.edcApprovalCode
+                      ? `APPR: ${receiptSale.edcApprovalCode}`
+                      : "LUNAS"}
                   </span>
                 </div>
-                {receiptSale.edcBank && <div>Bank / Mesin: {receiptSale.edcBank}</div>}
+                {receiptSale.edcBank && (
+                  <div>Bank / Mesin: {receiptSale.edcBank}</div>
+                )}
                 {isCardPaymentMode(receiptSale) && receiptSale.edcCardNo && (
-                  <div>No. Kartu: {formatMaskedCardNo(receiptSale.edcCardNo)}</div>
+                  <div>
+                    No. Kartu: {formatMaskedCardNo(receiptSale.edcCardNo)}
+                  </div>
                 )}
-                {receiptSale.edcApprovalCode && <div>Approval Code: {receiptSale.edcApprovalCode}</div>}
+                {receiptSale.edcApprovalCode && (
+                  <div>Approval Code: {receiptSale.edcApprovalCode}</div>
+                )}
                 {receiptSale.edcRrn && <div>RRN: {receiptSale.edcRrn}</div>}
-                {receiptSale.edcTerminalId && <div>TID: {receiptSale.edcTerminalId}</div>}
-                {(receiptSale.edcMerchantId || settings.merchantId) && <div>MID: {receiptSale.edcMerchantId || settings.merchantId}</div>}
-                {(receiptSale.edcMerchantName || settings.merchantName || settings.shopName) && (
-                  <div>Merchant: {receiptSale.edcMerchantName || settings.merchantName || settings.shopName}</div>
+                {receiptSale.edcTerminalId && (
+                  <div>TID: {receiptSale.edcTerminalId}</div>
                 )}
-                {receiptSale.edcBatchNumber && <div>Batch: {receiptSale.edcBatchNumber}</div>}
+                {(receiptSale.edcMerchantId || settings.merchantId) && (
+                  <div>
+                    MID: {receiptSale.edcMerchantId || settings.merchantId}
+                  </div>
+                )}
+                {(receiptSale.edcMerchantName ||
+                  settings.merchantName ||
+                  settings.shopName) && (
+                  <div>
+                    Merchant:{" "}
+                    {receiptSale.edcMerchantName ||
+                      settings.merchantName ||
+                      settings.shopName}
+                  </div>
+                )}
+                {receiptSale.edcBatchNumber && (
+                  <div>Batch: {receiptSale.edcBatchNumber}</div>
+                )}
               </div>
             )}
 
@@ -1228,18 +1532,24 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               </div>
             )}
 
-            {(receiptSale.paymentMode === 'QRIS' || receiptSale.paymentMode === 'UPI') && !receiptSale.edcApprovalCode && (
-              <div className="mt-1.5 p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[10px] space-y-0.5 text-emerald-900 dark:text-emerald-200">
-                <div className="flex justify-between font-semibold">
-                  <span>Merchant: {settings.merchantName || settings.shopName}</span>
-                  <span>Status: LUNAS</span>
+            {(receiptSale.paymentMode === "QRIS" ||
+              receiptSale.paymentMode === "UPI") &&
+              !receiptSale.edcApprovalCode && (
+                <div className="mt-1.5 p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[10px] space-y-0.5 text-emerald-900 dark:text-emerald-200">
+                  <div className="flex justify-between font-semibold">
+                    <span>
+                      Merchant: {settings.merchantName || settings.shopName}
+                    </span>
+                    <span>Status: LUNAS</span>
+                  </div>
+                  {settings.upiId && (
+                    <div className="font-mono">ID: {settings.upiId}</div>
+                  )}
+                  <div className="italic text-[9px] text-emerald-700 dark:text-emerald-400">
+                    {settings.upiReceiptFooter || "Pembayaran QRIS Berhasil"}
+                  </div>
                 </div>
-                {settings.upiId && <div className="font-mono">ID: {settings.upiId}</div>}
-                <div className="italic text-[9px] text-emerald-700 dark:text-emerald-400">
-                  {settings.upiReceiptFooter || 'Pembayaran QRIS Berhasil'}
-                </div>
-              </div>
-            )}
+              )}
 
             {/* Receipt Footer */}
             <div className="text-center mt-4 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
@@ -1249,9 +1559,15 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               <p className="font-bold text-slate-800 dark:text-slate-200 text-[10px] leading-snug mb-1">
                 {receiptFooterTaxCollector[1]}
               </p>
-              <p className="font-bold text-slate-700 dark:text-slate-300">*** Terima Kasih Telah Berbelanja ***</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">Simpan struk ini sebagai bukti pembayaran sah</p>
-              <p className="text-[10px] text-slate-400 mt-0.5 font-semibold">SELAMAT BERTUALANG</p>
+              <p className="font-bold text-slate-700 dark:text-slate-300">
+                *** Terima Kasih Telah Berbelanja ***
+              </p>
+              <p className="text-[10px] text-slate-400 mt-0.5">
+                Simpan struk ini sebagai bukti pembayaran sah
+              </p>
+              <p className="text-[10px] text-slate-400 mt-0.5 font-semibold">
+                SELAMAT BERTUALANG
+              </p>
             </div>
           </div>
         </div>
@@ -1260,7 +1576,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         <div className="no-print p-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-500 dark:text-slate-400">
             <span>
-              Format struk resmi •{' '}
+              Format struk resmi •{" "}
               <strong className="text-slate-700 dark:text-slate-300 block sm:inline">
                 {receiptFooterTaxCollector[0]}
                 <br className="hidden sm:inline" />
@@ -1300,7 +1616,6 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
             </button>
           </div>
         </div>
-
       </div>
 
       {/* Printing / PDF Error Dialog */}

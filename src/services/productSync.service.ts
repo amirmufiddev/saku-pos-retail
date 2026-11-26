@@ -4,22 +4,26 @@
  * Fallback GET /products (master list) hanya bila ada Bearer — dev/prod ERP menolak tanpa JWT.
  */
 
-import { sqliteDB } from '../db/sqliteStorage';
-import { Product } from '../types';
-import { ProductApiService } from './productApi.service';
-import { resolveProductTaxPercent } from '../utils/productPricing.util';
+import { sqliteDB } from "../db/sqliteStorage";
+import { Product } from "../types";
+import { ProductApiService } from "./productApi.service";
+import { resolveProductTaxPercent } from "../utils/productPricing.util";
 import {
   buildErpAuthHeaders,
   erpHttpRequest,
   getStoredErpBearerToken,
   resolveErpBearerToken,
-} from './erpHttpClient';
+} from "./erpHttpClient";
 
 export interface ProductSyncOptions {
   batchSize?: number;
   maxPages?: number;
   salesChannel?: string;
-  onProgress?: (progress: { page: number; totalPages: number; fetchedCount: number }) => void;
+  onProgress?: (progress: {
+    page: number;
+    totalPages: number;
+    fetchedCount: number;
+  }) => void;
 }
 
 export interface ProductSyncResult {
@@ -34,10 +38,11 @@ export interface ProductSyncResult {
 
 function getApiBaseUrl(): string {
   const envUrl =
-    (typeof process !== 'undefined' && process.env?.VITE_API_URL) ||
-    (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_API_URL) ||
-    'https://api-eagle.eigernature.com/api';
-  return envUrl.trim().replace(/\/$/, '');
+    (typeof process !== "undefined" && process.env?.VITE_API_URL) ||
+    (typeof import.meta !== "undefined" &&
+      (import.meta as any).env?.VITE_API_URL) ||
+    "";
+  return envUrl.trim().replace(/\/$/, "");
 }
 
 export class ProductSyncService {
@@ -50,7 +55,9 @@ export class ProductSyncService {
   /**
    * Pulls products from ERP API with pagination and applies them atomically.
    */
-  public static async syncProducts(options: ProductSyncOptions = {}): Promise<ProductSyncResult> {
+  public static async syncProducts(
+    options: ProductSyncOptions = {},
+  ): Promise<ProductSyncResult> {
     if (this.isSyncing) {
       return {
         success: false,
@@ -58,14 +65,14 @@ export class ProductSyncService {
         added: 0,
         updated: 0,
         unchanged: 0,
-        errorMessage: 'Product synchronization is already in progress.',
+        errorMessage: "Product synchronization is already in progress.",
         durationMs: 0,
       };
     }
 
     this.isSyncing = true;
     const startTime = Date.now();
-    sqliteDB.updateProductSyncMeta({ status: 'syncing', lastError: null });
+    sqliteDB.updateProductSyncMeta({ status: "syncing", lastError: null });
 
     const batchSize = options.batchSize || 50;
     let currentPage = 1;
@@ -77,17 +84,20 @@ export class ProductSyncService {
     const stagedProducts: Partial<Product>[] = [];
 
     try {
-      const token = getStoredErpBearerToken() || (await resolveErpBearerToken());
+      const token =
+        getStoredErpBearerToken() || (await resolveErpBearerToken());
       if (token) {
-        const res = await ProductApiService.fetchRetailProducts(undefined, { silent: true });
+        const res = await ProductApiService.fetchRetailProducts(undefined, {
+          silent: true,
+        });
         if (res.isOffline) {
           throw new Error(
-            'Gagal memuat katalog retail dari ERP. Periksa login PIN/SSO dan VITE_API_URL (dev).',
+            "Gagal memuat katalog retail dari ERP. Periksa login PIN/SSO dan VITE_API_URL (dev).",
           );
         }
         const durationMs = Date.now() - startTime;
         sqliteDB.updateProductSyncMeta({
-          status: 'idle',
+          status: "idle",
           lastError: null,
           lastSyncAt: new Date().toISOString(),
           totalProducts: sqliteDB.getProducts().length,
@@ -103,7 +113,7 @@ export class ProductSyncService {
       }
 
       const baseUrl = getApiBaseUrl();
-      const headers = await buildErpAuthHeaders('jwt-or-eagle');
+      const headers = await buildErpAuthHeaders("jwt-or-eagle");
 
       while (currentPage <= totalPages) {
         if (options.maxPages && currentPage > options.maxPages) {
@@ -113,13 +123,13 @@ export class ProductSyncService {
         const params = new URLSearchParams({
           page: String(currentPage),
           limit: String(batchSize),
-          sort_by: 'created_at',
-          sort_order: 'DESC',
-          status: 'active',
-          lite: 'true',
+          sort_by: "created_at",
+          sort_order: "DESC",
+          status: "active",
+          lite: "true",
         });
         if (options.salesChannel) {
-          params.set('sales_channel', options.salesChannel);
+          params.set("sales_channel", options.salesChannel);
         }
 
         const targetUrl = `${baseUrl}/products?${params.toString()}`;
@@ -131,7 +141,7 @@ export class ProductSyncService {
           response = await erpHttpRequest(
             targetUrl,
             {
-              method: 'GET',
+              method: "GET",
               headers,
               signal: controller.signal,
             },
@@ -143,59 +153,88 @@ export class ProductSyncService {
 
         if (response.status === 401) {
           throw new Error(
-            'Unauthorized (401): GET /products membutuhkan login ERP (Bearer JWT). Buka POS → login PIN/SSO, lalu sync lagi.',
+            "Unauthorized (401): GET /products membutuhkan login ERP (Bearer JWT). Buka POS → login PIN/SSO, lalu sync lagi.",
           );
         }
 
         if (!response.ok) {
-          throw new Error(`ERP API returned HTTP ${response.status}: ${response.statusText}`);
+          throw new Error(
+            `ERP API returned HTTP ${response.status}: ${response.statusText}`,
+          );
         }
 
         const json = await response.json();
-        if (!json || typeof json !== 'object') {
-          throw new Error('Invalid JSON response received from ERP product API.');
+        if (!json || typeof json !== "object") {
+          throw new Error(
+            "Invalid JSON response received from ERP product API.",
+          );
         }
 
-        const rawItems = Array.isArray(json.data) ? json.data : (Array.isArray(json) ? json : []);
-        if (json.meta && typeof json.meta.totalPages === 'number') {
+        const rawItems = Array.isArray(json.data)
+          ? json.data
+          : Array.isArray(json)
+            ? json
+            : [];
+        if (json.meta && typeof json.meta.totalPages === "number") {
           totalPages = json.meta.totalPages;
         }
 
         // Collect and validate products into memory staging array
         for (const item of rawItems) {
-          if (!item || typeof item !== 'object') continue;
-          const id = typeof item.id === 'string' ? item.id : undefined;
-          const name = typeof item.name === 'string' ? item.name.trim() : '';
+          if (!item || typeof item !== "object") continue;
+          const id = typeof item.id === "string" ? item.id : undefined;
+          const name = typeof item.name === "string" ? item.name.trim() : "";
           if (!id && !name) continue;
 
-          const rawSku = typeof item.sku === 'string' && item.sku.trim() ? item.sku.trim() : undefined;
-          const rawBarcode = typeof item.barcode === 'string' && item.barcode.trim() ? item.barcode.trim() : undefined;
+          const rawSku =
+            typeof item.sku === "string" && item.sku.trim()
+              ? item.sku.trim()
+              : undefined;
+          const rawBarcode =
+            typeof item.barcode === "string" && item.barcode.trim()
+              ? item.barcode.trim()
+              : undefined;
 
           const price = Number(item.price ?? 0);
           const stock = Number(item.stock ?? item.quantity ?? 0);
-          const categoryName = typeof item.category === 'object' && item.category?.name
-            ? String(item.category.name)
-            : (typeof item.category === 'string' ? item.category : 'Eiger Gear');
+          const categoryName =
+            typeof item.category === "object" && item.category?.name
+              ? String(item.category.name)
+              : typeof item.category === "string"
+                ? item.category
+                : "App Gear";
 
-          const rawPurchasePrice = item.purchase_price ?? item.cost_price ?? item.purchasePrice ?? item.buy_price;
+          const rawPurchasePrice =
+            item.purchase_price ??
+            item.cost_price ??
+            item.purchasePrice ??
+            item.buy_price;
           const purchasePrice =
-            rawPurchasePrice !== undefined && Number.isFinite(Number(rawPurchasePrice))
+            rawPurchasePrice !== undefined &&
+            Number.isFinite(Number(rawPurchasePrice))
               ? Number(rawPurchasePrice)
               : undefined;
 
           const taxPercent = resolveProductTaxPercent(item);
           stagedProducts.push({
             id,
-            name: name || 'Eiger Product',
+            name: name || "Produk",
             barcode: rawBarcode,
             sku: rawSku,
-            ...(purchasePrice !== undefined ? { purchasePrice: Math.max(0, purchasePrice) } : {}),
+            ...(purchasePrice !== undefined
+              ? { purchasePrice: Math.max(0, purchasePrice) }
+              : {}),
             sellingPrice: Number.isFinite(price) ? Math.max(0, price) : 0,
             ...(taxPercent !== undefined ? { taxPercent } : {}),
             quantity: Number.isFinite(stock) ? Math.max(0, stock) : 0,
             category: categoryName,
-            imageUrl: typeof item.image === 'string' ? item.image : (typeof item.image_url === 'string' ? item.image_url : undefined),
-            supplierName: 'PT. Eiger Retail Indonesia',
+            imageUrl:
+              typeof item.image === "string"
+                ? item.image
+                : typeof item.image_url === "string"
+                  ? item.image_url
+                  : undefined,
+            supplierName: "Retail POS",
           });
         }
 
@@ -222,7 +261,7 @@ export class ProductSyncService {
 
       const durationMs = Date.now() - startTime;
       sqliteDB.updateProductSyncMeta({
-        status: 'idle',
+        status: "idle",
         lastError: null,
         lastSyncAt: new Date().toISOString(),
         totalProducts: sqliteDB.getProducts().length,
@@ -238,9 +277,10 @@ export class ProductSyncService {
       };
     } catch (error) {
       const durationMs = Date.now() - startTime;
-      const message = error instanceof Error ? error.message : 'Unknown product sync error';
+      const message =
+        error instanceof Error ? error.message : "Unknown product sync error";
       sqliteDB.updateProductSyncMeta({
-        status: 'error',
+        status: "error",
         lastError: message,
       });
       return {

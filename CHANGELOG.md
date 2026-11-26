@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the **EIGER Mart & Retail** will be documented in this file.
+All notable changes to the **Retail POS** will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - 2026-07-31
 
 ### Added
+
 - **100% Offline POS Billing Engine**: Fast barcode scanner integration (USB wedge + Webcam scanner backup) with sub-100ms item lookup and instant cart calculations.
 - **Dynamic UPI QR Payment Generator**: Generates instant standard UPI QR codes with custom merchant VPA and amount without third-party commission gateways.
 - **SQLite Local Database**: Embedded browser storage engine using IndexedDB/LocalStorage for full offline durability and zero network dependency.

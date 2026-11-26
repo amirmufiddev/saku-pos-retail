@@ -1,25 +1,25 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ShopSettings } from '../types';
-import { UPIPaymentService } from '../services/paymentService';
-import eigerLogo from '../../assets/eiger-logo.png';
-import { 
-  QrCode, 
-  CheckCircle, 
-  Copy, 
-  Printer, 
-  X, 
-  AlertCircle, 
-  Clock, 
-  Store, 
-  Smartphone, 
-  Maximize2, 
-  Minimize2, 
-  Check, 
+import React, { useState, useEffect, useRef } from "react";
+import { ShopSettings } from "../types";
+import { UPIPaymentService } from "../services/paymentService";
+import AppLogo from "../../assets/logo.png";
+import {
+  QrCode,
+  CheckCircle,
+  Copy,
+  Printer,
+  X,
+  AlertCircle,
+  Clock,
+  Store,
+  Smartphone,
+  Maximize2,
+  Minimize2,
+  Check,
   Loader2,
   ShieldCheck,
   CreditCard,
-  Building
-} from 'lucide-react';
+  Building,
+} from "lucide-react";
 
 interface UPIPaymentModalProps {
   isOpen: boolean;
@@ -40,22 +40,23 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
   customerName,
   amount,
 }) => {
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
-  const [upiUri, setUpiUri] = useState<string>('');
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [upiUri, setUpiUri] = useState<string>("");
   const [isLoadingQr, setIsLoadingQr] = useState<boolean>(true);
   const [qrError, setQrError] = useState<string | null>(null);
 
   // Success Overlay state
-  const [isProcessingSuccess, setIsProcessingSuccess] = useState<boolean>(false);
+  const [isProcessingSuccess, setIsProcessingSuccess] =
+    useState<boolean>(false);
   const [successStepIndex, setSuccessStepIndex] = useState<number>(0);
 
   // UI state
-  const [copiedField, setCopiedField] = useState<'upi' | 'amount' | null>(null);
+  const [copiedField, setCopiedField] = useState<"upi" | "amount" | null>(null);
   const [isFullscreenQr, setIsFullscreenQr] = useState<boolean>(false);
   const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
 
   const printAreaRef = useRef<HTMLDivElement>(null);
-  const currency = settings.currencySymbol || 'Rp';
+  const currency = settings.currencySymbol || "Rp";
 
   const upiService = new UPIPaymentService(settings);
   const isUpiAvailable = upiService.isAvailable();
@@ -66,7 +67,7 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
     if (isOpen && !isProcessingSuccess) {
       setElapsedSeconds(0);
       timer = setInterval(() => {
-        setElapsedSeconds(prev => prev + 1);
+        setElapsedSeconds((prev) => prev + 1);
       }, 1000);
     }
     return () => clearInterval(timer);
@@ -77,7 +78,9 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
     if (!isOpen) return;
 
     if (!isUpiAvailable) {
-      setQrError('UPI ID is missing or disabled in Settings. Please configure UPI Payment Settings.');
+      setQrError(
+        "UPI ID is missing or disabled in Settings. Please configure UPI Payment Settings.",
+      );
       setIsLoadingQr(false);
       return;
     }
@@ -89,20 +92,22 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
       amount,
       invoiceNumber,
       customerName,
-      note: settings.defaultPaymentNote || `Payment for Invoice ${invoiceNumber}`,
-      currency: 'IDR',
+      note:
+        settings.defaultPaymentNote || `Payment for Invoice ${invoiceNumber}`,
+      currency: "IDR",
     };
 
     const uri = upiService.generateUPIString(paymentRequest);
     setUpiUri(uri);
 
-    upiService.generateQRCodeDataUrl(paymentRequest)
-      .then(url => {
+    upiService
+      .generateQRCodeDataUrl(paymentRequest)
+      .then((url) => {
         setQrDataUrl(url);
         setIsLoadingQr(false);
       })
-      .catch(err => {
-        setQrError('Error generating offline QR Code.');
+      .catch((err) => {
+        setQrError("Error generating offline QR Code.");
         setIsLoadingQr(false);
       });
   }, [isOpen, amount, invoiceNumber, customerName, settings]);
@@ -110,7 +115,7 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
   if (!isOpen) return null;
 
   // Handle Copy
-  const handleCopy = (text: string, field: 'upi' | 'amount') => {
+  const handleCopy = (text: string, field: "upi" | "amount") => {
     navigator.clipboard.writeText(text);
     setCopiedField(field);
     setTimeout(() => setCopiedField(null), 2000);
@@ -140,19 +145,19 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
   const handlePrintQrCode = () => {
     window.print();
   };
 
-  const merchantNameDisplay = settings.merchantName || settings.shopName || 'ABC Grocery Store';
-  const upiIdDisplay = settings.upiId || 'Not Configured';
+  const merchantNameDisplay =
+    settings.merchantName || settings.shopName || "ABC Grocery Store";
+  const upiIdDisplay = settings.upiId || "Not Configured";
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
-      
       {/* SUCCESS OVERLAY ANIMATION */}
       {isProcessingSuccess && (
         <div className="absolute inset-0 z-50 bg-slate-900/95 backdrop-blur-lg flex flex-col items-center justify-center text-white p-6 space-y-6 text-center animate-in zoom-in duration-200">
@@ -165,22 +170,45 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
               ✓ Payment Successful
             </h2>
             <p className="text-xl sm:text-2xl font-mono font-bold text-emerald-400">
-              {currency}{amount.toLocaleString()} Received
+              {currency}
+              {amount.toLocaleString()} Received
             </p>
           </div>
 
           {/* Sequential Progress Indicators */}
           <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 max-w-sm w-full space-y-2.5 text-xs text-left">
-            <div className={`flex items-center gap-2.5 ${successStepIndex >= 1 ? 'text-emerald-400 font-semibold' : 'text-slate-500'}`}>
-              {successStepIndex >= 1 ? <Check className="w-4 h-4 text-emerald-400" /> : <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />}
+            <div
+              className={`flex items-center gap-2.5 ${successStepIndex >= 1 ? "text-emerald-400 font-semibold" : "text-slate-500"}`}
+            >
+              {successStepIndex >= 1 ? (
+                <Check className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+              )}
               <span>Mencatat pembayaran ke ERP ({invoiceNumber})…</span>
             </div>
-            <div className={`flex items-center gap-2.5 ${successStepIndex >= 2 ? 'text-emerald-400 font-semibold' : 'text-slate-500'}`}>
-              {successStepIndex >= 3 ? <Check className="w-4 h-4 text-emerald-400" /> : <Loader2 className={`w-4 h-4 ${successStepIndex >= 1 ? 'animate-spin' : 'opacity-0'}`} />}
+            <div
+              className={`flex items-center gap-2.5 ${successStepIndex >= 2 ? "text-emerald-400 font-semibold" : "text-slate-500"}`}
+            >
+              {successStepIndex >= 3 ? (
+                <Check className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <Loader2
+                  className={`w-4 h-4 ${successStepIndex >= 1 ? "animate-spin" : "opacity-0"}`}
+                />
+              )}
               <span>Menyimpan struk &amp; stok lokal…</span>
             </div>
-            <div className={`flex items-center gap-2.5 ${successStepIndex >= 3 ? 'text-emerald-400 font-semibold' : 'text-slate-500'}`}>
-              {successStepIndex >= 3 ? <Check className="w-4 h-4 text-emerald-400" /> : <Loader2 className={`w-4 h-4 ${successStepIndex >= 2 ? 'animate-spin' : 'opacity-0'}`} />}
+            <div
+              className={`flex items-center gap-2.5 ${successStepIndex >= 3 ? "text-emerald-400 font-semibold" : "text-slate-500"}`}
+            >
+              {successStepIndex >= 3 ? (
+                <Check className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <Loader2
+                  className={`w-4 h-4 ${successStepIndex >= 2 ? "animate-spin" : "opacity-0"}`}
+                />
+              )}
               <span>Selesai</span>
             </div>
           </div>
@@ -190,10 +218,11 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
       )}
 
       {/* MAIN PAYMENT POPUP CARD */}
-      <div className={`bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full overflow-hidden transition-all duration-300 flex flex-col ${
-        isFullscreenQr ? 'max-w-4xl h-[90vh]' : 'max-w-2xl'
-      }`}>
-        
+      <div
+        className={`bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full overflow-hidden transition-all duration-300 flex flex-col ${
+          isFullscreenQr ? "max-w-4xl h-[90vh]" : "max-w-2xl"
+        }`}
+      >
         {/* Header Bar */}
         <div className="bg-gradient-to-r from-emerald-700 via-teal-700 to-emerald-800 text-white p-4 sm:p-5 flex items-center justify-between shadow-md">
           <div className="flex items-center gap-3">
@@ -222,7 +251,11 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
               className="p-2 hover:bg-white/10 rounded-xl transition text-white"
               title={isFullscreenQr ? "Standard View" : "Fullscreen View"}
             >
-              {isFullscreenQr ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
+              {isFullscreenQr ? (
+                <Minimize2 className="w-5 h-5" />
+              ) : (
+                <Maximize2 className="w-5 h-5" />
+              )}
             </button>
 
             <button
@@ -251,7 +284,7 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
               Customer
             </span>
             <span className="font-semibold text-slate-800 dark:text-slate-200 truncate block">
-              {customerName || 'Walk-in Customer'}
+              {customerName || "Walk-in Customer"}
             </span>
           </div>
 
@@ -269,14 +302,14 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
               Grand Total
             </span>
             <span className="font-mono font-extrabold text-base text-emerald-600 dark:text-emerald-400">
-              {currency}{amount.toLocaleString()}
+              {currency}
+              {amount.toLocaleString()}
             </span>
           </div>
         </div>
 
         {/* Content Body */}
         <div className="p-5 sm:p-6 flex-1 overflow-y-auto space-y-5">
-          
           {/* Missing UPI Settings Error Warning */}
           {!isUpiAvailable ? (
             <div className="p-6 bg-rose-50 dark:bg-rose-950/40 border-2 border-dashed border-rose-300 dark:border-rose-800 rounded-3xl text-center space-y-3">
@@ -285,20 +318,27 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
                 UPI Payment Not Configured
               </h3>
               <p className="text-xs text-rose-700 dark:text-rose-300 max-w-md mx-auto">
-                Please configure your shop's UPI ID in <strong>Settings &gt; UPI Payment Settings</strong> before accepting QR payments from customers.
+                Please configure your shop's UPI ID in{" "}
+                <strong>Settings &gt; UPI Payment Settings</strong> before
+                accepting QR payments from customers.
               </p>
             </div>
           ) : (
-            <div className={`grid ${isFullscreenQr ? 'grid-cols-1 md:grid-cols-2 gap-8 items-center' : 'grid-cols-1 md:grid-cols-2 gap-6'}`}>
-              
+            <div
+              className={`grid ${isFullscreenQr ? "grid-cols-1 md:grid-cols-2 gap-8 items-center" : "grid-cols-1 md:grid-cols-2 gap-6"}`}
+            >
               {/* Left Column: QR Code Display Card */}
               <div className="flex flex-col items-center justify-center p-5 bg-slate-900 text-white rounded-3xl border border-slate-800 shadow-xl relative group">
-                
                 {/* Optional Merchant Logo Header */}
                 <div className="mb-3">
-                  <img 
-                    src={settings.merchantLogo && settings.merchantLogo !== '/logo.png' ? settings.merchantLogo : eigerLogo} 
-                    alt="Merchant Logo" 
+                  <img
+                    src={
+                      settings.merchantLogo &&
+                      settings.merchantLogo !== "/logo.png"
+                        ? settings.merchantLogo
+                        : AppLogo
+                    }
+                    alt="Merchant Logo"
                     className="h-10 object-contain rounded-lg max-w-[160px] bg-white p-1"
                   />
                 </div>
@@ -310,11 +350,15 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
                   <div className="text-xs text-slate-300 font-mono font-medium flex items-center justify-center gap-1.5 mt-0.5">
                     <span>{upiIdDisplay}</span>
                     <button
-                      onClick={() => handleCopy(upiIdDisplay, 'upi')}
+                      onClick={() => handleCopy(upiIdDisplay, "upi")}
                       className="text-slate-400 hover:text-white transition p-1"
                       title="Copy UPI VPA ID"
                     >
-                      {copiedField === 'upi' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedField === "upi" ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -324,7 +368,9 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
                   {isLoadingQr ? (
                     <div className="flex flex-col items-center justify-center p-8 space-y-2 text-slate-600">
                       <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
-                      <span className="text-xs font-semibold">Generating Offline QR...</span>
+                      <span className="text-xs font-semibold">
+                        Generating Offline QR...
+                      </span>
                     </div>
                   ) : qrError ? (
                     <div className="p-4 text-center text-rose-600 space-y-1 text-xs font-medium">
@@ -332,9 +378,9 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
                       <span>{qrError}</span>
                     </div>
                   ) : (
-                    <img 
-                      src={qrDataUrl} 
-                      alt="Dynamic UPI Payment QR Code" 
+                    <img
+                      src={qrDataUrl}
+                      alt="Dynamic UPI Payment QR Code"
                       className="w-56 h-56 object-contain rounded-lg"
                     />
                   )}
@@ -342,34 +388,51 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
 
                 {/* Amount Badge below QR */}
                 <div className="mt-4 bg-slate-800 px-4 py-1.5 rounded-full border border-slate-700 flex items-center gap-2">
-                  <span className="text-[11px] text-slate-400 font-semibold">Exact Amount:</span>
+                  <span className="text-[11px] text-slate-400 font-semibold">
+                    Exact Amount:
+                  </span>
                   <span className="text-base font-extrabold font-mono text-emerald-400">
-                    {currency}{amount.toLocaleString()}
+                    {currency}
+                    {amount.toLocaleString()}
                   </span>
                   <button
-                    onClick={() => handleCopy(amount.toString(), 'amount')}
+                    onClick={() => handleCopy(amount.toString(), "amount")}
                     className="text-slate-400 hover:text-white transition"
                     title="Copy Amount"
                   >
-                    {copiedField === 'amount' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedField === "amount" ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
                   </button>
                 </div>
 
                 {/* Supported Apps List */}
                 <div className="mt-3 flex flex-wrap justify-center items-center gap-2 text-[10px] text-slate-400 font-medium">
-                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">QRIS</span>
-                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">GoPay</span>
-                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">OVO</span>
-                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">DANA</span>
-                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">ShopeePay</span>
-                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">m-Banking</span>
+                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">
+                    QRIS
+                  </span>
+                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">
+                    GoPay
+                  </span>
+                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">
+                    OVO
+                  </span>
+                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">
+                    DANA
+                  </span>
+                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">
+                    ShopeePay
+                  </span>
+                  <span className="px-2 py-0.5 bg-slate-800 rounded-md">
+                    m-Banking
+                  </span>
                 </div>
-
               </div>
 
               {/* Right Column: Status & Payment Instructions */}
               <div className="space-y-4 flex flex-col justify-between">
-                
                 {/* Live Waiting Animation Status Box */}
                 <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 space-y-2">
                   <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-bold text-xs">
@@ -380,7 +443,14 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
                     <span>Waiting for Customer Payment...</span>
                   </div>
                   <p className="text-[11px] text-emerald-700 dark:text-emerald-400 leading-relaxed">
-                    Customer should open QRIS, GoPay, OVO, DANA, ShopeePay, or Mobile Banking app, scan the QR code above, and authorize payment of <strong>{currency}{amount}</strong>.
+                    Customer should open QRIS, GoPay, OVO, DANA, ShopeePay, or
+                    Mobile Banking app, scan the QR code above, and authorize
+                    payment of{" "}
+                    <strong>
+                      {currency}
+                      {amount}
+                    </strong>
+                    .
                   </p>
                 </div>
 
@@ -391,17 +461,19 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
                     <span>Direct Merchant Settlement (Zero Fee)</span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Funds transfer directly into merchant account ({upiIdDisplay}) without third-party commission gateways or cloud delay.
+                    Funds transfer directly into merchant account (
+                    {upiIdDisplay}) without third-party commission gateways or
+                    cloud delay.
                   </p>
                 </div>
 
                 {/* Quick Copy Buttons */}
                 <div className="grid grid-cols-2 gap-2">
                   <button
-                    onClick={() => handleCopy(upiIdDisplay, 'upi')}
+                    onClick={() => handleCopy(upiIdDisplay, "upi")}
                     className="py-2 px-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    {copiedField === 'upi' ? (
+                    {copiedField === "upi" ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-600" />
                         <span>UPI Copied!</span>
@@ -415,10 +487,10 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
                   </button>
 
                   <button
-                    onClick={() => handleCopy(amount.toString(), 'amount')}
+                    onClick={() => handleCopy(amount.toString(), "amount")}
                     className="py-2 px-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    {copiedField === 'amount' ? (
+                    {copiedField === "amount" ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-emerald-600" />
                         <span>Amount Copied!</span>
@@ -437,20 +509,17 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
                   onClick={handleConfirmPaymentReceived}
                   disabled={!isUpiAvailable}
                   className={`w-full py-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 shadow-xl transition cursor-pointer ${
-                    !isUpiAvailable 
-                      ? 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/30 active:scale-[0.99]'
+                    !isUpiAvailable
+                      ? "bg-slate-300 text-slate-500 cursor-not-allowed shadow-none"
+                      : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/30 active:scale-[0.99]"
                   }`}
                 >
                   <CheckCircle className="w-5 h-5" />
                   <span>Payment Received (Confirm & Save Invoice)</span>
                 </button>
-
               </div>
-
             </div>
           )}
-
         </div>
 
         {/* Footer Buttons */}
@@ -479,9 +548,7 @@ export const UPIPaymentModal: React.FC<UPIPaymentModalProps> = ({
             </button>
           </div>
         </div>
-
       </div>
-
     </div>
   );
 };
