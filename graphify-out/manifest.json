@@ -370,8 +370,8 @@
     "semantic_hash": ""
   },
   "src/db/sqliteStorage.ts": {
-    "mtime": 1795708588.1644032,
-    "ast_hash": "225233f2fe734c3e6248de8a6d53f542",
+    "mtime": 1795710708.380468,
+    "ast_hash": "8669ad994bb7129cbbb0f88cc3cf9fda",
     "semantic_hash": ""
   },
   "src/hooks/useAutoUpdater.ts": {

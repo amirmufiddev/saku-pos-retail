@@ -1,16 +1,16 @@
 # Graph Report - en-retail-pos  (2026-11-26)
 
 ## Corpus Check
-- 182 files · ~242,593 words
+- 182 files · ~243,109 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1754 nodes · 4428 edges · 117 communities (100 shown, 17 thin omitted)
+- 1756 nodes · 4440 edges · 107 communities (91 shown, 16 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 9 edges (avg confidence: 0.57)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d7afaeca`
+- Built from commit: `d6701d5e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -23,7 +23,6 @@
 - [[_COMMUNITY_edc-config.ts|edc-config.ts]]
 - [[_COMMUNITY_SQLiteStorageEngine|SQLiteStorageEngine]]
 - [[_COMMUNITY_ShopSettings|ShopSettings]]
-- [[_COMMUNITY_.persistData|.persistData]]
 - [[_COMMUNITY_erpFetch|erpFetch]]
 - [[_COMMUNITY_App.tsx|App.tsx]]
 - [[_COMMUNITY_productPricing.util.ts|productPricing.util.ts]]
@@ -68,7 +67,6 @@
 - [[_COMMUNITY_edc-void.ts|edc-void.ts]]
 - [[_COMMUNITY_priceHistoryApi.service.ts|priceHistoryApi.service.ts]]
 - [[_COMMUNITY_returnsExchangesApi.service.ts|returnsExchangesApi.service.ts]]
-- [[_COMMUNITY_saleReceiptItems.util.ts|saleReceiptItems.util.ts]]
 - [[_COMMUNITY_CustomerManagementView.tsx|CustomerManagementView.tsx]]
 - [[_COMMUNITY_Panduan Integrasi FE — en-retail-pos × eal-erp|Panduan Integrasi FE — en-retail-pos × eal-erp]]
 - [[_COMMUNITY_build-win-electron.ts|build-win-electron.ts]]
@@ -77,7 +75,6 @@
 - [[_COMMUNITY_Packaging Steps|Packaging Steps]]
 - [[_COMMUNITY_package.json|package.json]]
 - [[_COMMUNITY_nsis|nsis]]
-- [[_COMMUNITY_ReportsApiService|ReportsApiService]]
 - [[_COMMUNITY_MockSerialPort|MockSerialPort]]
 - [[_COMMUNITY_5.4 Inventory gudang (JWT)|5.4 Inventory gudang (JWT)]]
 - [[_COMMUNITY_5.5 Checkout retail (Eagle)|5.5 Checkout retail (Eagle)]]
@@ -107,20 +104,15 @@
 - [[_COMMUNITY_InventoryIntelligenceView.tsx|InventoryIntelligenceView.tsx]]
 - [[_COMMUNITY_Sale|Sale]]
 - [[_COMMUNITY_reportsApi.service.ts|reportsApi.service.ts]]
-- [[_COMMUNITY_localTrxCode.util.ts|localTrxCode.util.ts]]
 - [[_COMMUNITY_task-1-brief|task-1-brief.md]]
 - [[_COMMUNITY_task-2-brief|task-2-brief.md]]
-- [[_COMMUNITY_erpProductSync.service.ts|erpProductSync.service.ts]]
 - [[_COMMUNITY_task-3-brief|task-3-brief.md]]
 - [[_COMMUNITY_salesHistoryApi.service.ts|salesHistoryApi.service.ts]]
 - [[_COMMUNITY_dashboardApi.service.ts|dashboardApi.service.ts]]
 - [[_COMMUNITY_sqliteDB|sqliteDB]]
-- [[_COMMUNITY_PurchaseOrderApiService|PurchaseOrderApiService]]
 - [[_COMMUNITY_returnsExchangesApi.service.ts|returnsExchangesApi.service.ts]]
 - [[_COMMUNITY_PinLockModal.tsx|PinLockModal.tsx]]
 - [[_COMMUNITY_LocalWriteErpPushService|LocalWriteErpPushService]]
-- [[_COMMUNITY_isUuid|isUuid]]
-- [[_COMMUNITY_posSaleSyncOutbox.ts|posSaleSyncOutbox.ts]]
 - [[_COMMUNITY_Task 4 Report — Route sqliteStorage through SQLite|Task 4 Report — Route sqliteStorage through SQLite]]
 - [[_COMMUNITY_promotionApi.service.ts|promotionApi.service.ts]]
 - [[_COMMUNITY_ReportsApiService|ReportsApiService]]
@@ -128,11 +120,9 @@
 - [[_COMMUNITY_InventoryIntelligenceView.tsx|InventoryIntelligenceView.tsx]]
 - [[_COMMUNITY_erpSyncTrace.service.ts|erpSyncTrace.service.ts]]
 - [[_COMMUNITY_shiftApi.service.ts|shiftApi.service.ts]]
-- [[_COMMUNITY_machineSalesFilter.util.ts|machineSalesFilter.util.ts]]
-- [[_COMMUNITY_posSalesList.util.ts|posSalesList.util.ts]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `SQLiteStorageEngine` - 183 edges
+1. `SQLiteStorageEngine` - 184 edges
 2. `ShopSettings` - 73 edges
 3. `Product` - 62 edges
 4. `sqliteDB` - 61 edges
@@ -148,12 +138,12 @@
   vite.config.ts → electron/db/database.js
 - `posDevDbPlugin()` --calls--> `handleLocalDoc()`  [EXTRACTED]
   vite.config.ts → electron/db/local-documents.js
-- `AttendanceViewProps` --references--> `ShopSettings`  [EXTRACTED]
-  src/components/AttendanceView.tsx → src/types.ts
-- `AuditLogsViewProps` --references--> `ShopSettings`  [EXTRACTED]
-  src/components/AuditLogsView.tsx → src/types.ts
+- `EdcConnectionTestResultModalProps` --references--> `EdcConfiguration`  [EXTRACTED]
+  src/components/EdcConnectionTestResultModal.tsx → src/types/edc-config.ts
 - `EmployeeManagementViewProps` --references--> `ShopSettings`  [EXTRACTED]
   src/components/EmployeeManagementView.tsx → src/types.ts
+- `ExpenseErpPanelProps` --references--> `ShopSettings`  [EXTRACTED]
+  src/components/ExpenseErpPanel.tsx → src/types.ts
 
 ## Import Cycles
 - 3-file cycle: `src/services/erpProductSync.service.ts -> src/services/posBillingApi.service.ts -> src/utils/posSaleSyncItems.util.ts -> src/services/erpProductSync.service.ts`
@@ -161,27 +151,27 @@
 - 4-file cycle: `src/services/erpProductSync.service.ts -> src/services/flowBMasterData.service.ts -> src/services/posBillingApi.service.ts -> src/utils/posSaleSyncItems.util.ts -> src/services/erpProductSync.service.ts`
 - 4-file cycle: `src/services/erpProductSync.service.ts -> src/utils/productErpPush.util.ts -> src/services/posBillingApi.service.ts -> src/utils/posSaleSyncItems.util.ts -> src/services/erpProductSync.service.ts`
 
-## Communities (117 total, 17 thin omitted)
+## Communities (107 total, 16 thin omitted)
 
 ### Community 0 - "POSBillingView.tsx"
-Cohesion: 0.05
-Nodes (68): CheckoutProcessingOverlay(), CheckoutProcessingOverlayProps, POSBillingView(), POSBillingViewProps, WristbandPaymentModal(), WristbandPaymentModalProps, NfcScanPayload, NfcService (+60 more)
+Cohesion: 0.08
+Nodes (37): CheckoutProcessingOverlay(), CheckoutProcessingOverlayProps, POSBillingView(), POSBillingViewProps, WristbandPaymentModal(), WristbandPaymentModalProps, NfcScanPayload, NfcService (+29 more)
 
 ### Community 1 - "Product"
-Cohesion: 0.13
-Nodes (23): asArray(), envFallbackCategoryId(), envFallbackDepartmentId(), envFallbackTypeId(), fetchJson(), fetchProductCategories(), fetchProductTypeCandidates(), FlowBMasterCache (+15 more)
+Cohesion: 0.28
+Nodes (11): apiBaseUrl(), AppCoinApiService, CoinCheckoutPayload, isRecord(), readApiMessage(), sanitizeCustomerName(), unwrapPayload(), wristbandAuthHeaders() (+3 more)
 
 ### Community 2 - "posSaleErpSync.service.ts"
-Cohesion: 0.22
-Nodes (20): traceErpSync(), fetchErpSaleSnapshot(), finalizeLocalSaleSync(), flushAllPendingPosSaleSync(), flushPosSaleSyncForSale(), persistOutboxTrx(), posSaleSyncInFlight, reconcileIfAlreadyPaidOnErp() (+12 more)
+Cohesion: 0.06
+Nodes (60): SyncStatusBadge(), ErpCatalogAutoSyncConfig, parseBooleanEnv(), parseIntervalMinutes(), readErpCatalogAutoSyncConfig(), ErpCatalogAutoSyncResult, hasErpSession(), runErpCatalogAutoSync() (+52 more)
 
 ### Community 3 - "InvoiceModal.tsx"
-Cohesion: 0.08
-Nodes (50): escapeHTML(), formatPaymentMethodLabel(), generateA4DocumentHTML(), generateA4ReceiptBody(), generateCombinedPrintHTML(), generatePrintHTML(), generateSingleReceiptHTML(), generateThermalDocumentHTML() (+42 more)
+Cohesion: 0.05
+Nodes (78): escapeHTML(), formatPaymentMethodLabel(), generateA4DocumentHTML(), generateA4ReceiptBody(), generateCombinedPrintHTML(), generatePrintHTML(), generateSingleReceiptHTML(), generateThermalDocumentHTML() (+70 more)
 
 ### Community 4 - "database.js"
-Cohesion: 0.16
-Nodes (16): formatBytes(), formatSpeed(), UpdaterToast(), ErpCatalogAutoSyncConfig, parseBooleanEnv(), parseIntervalMinutes(), readErpCatalogAutoSyncConfig(), AutoUpdaterState (+8 more)
+Cohesion: 0.48
+Nodes (5): formatBytes(), formatSpeed(), UpdaterToast(), AutoUpdaterState, useAutoUpdater()
 
 ### Community 5 - "edc-config.ts"
 Cohesion: 0.08
@@ -189,23 +179,23 @@ Nodes (40): EdcConfigurationFormModal(), EdcConfigurationFormModalProps, EdcConn
 
 ### Community 6 - "SQLiteStorageEngine"
 Cohesion: 0.09
-Nodes (9): SQLiteStorageEngine, Branch, CategoryNode, Employee, Expense, HeldBill, PurchaseOrder, TransactionOutboxItem (+1 more)
+Nodes (10): SQLiteStorageEngine, AuditLog, CashTransaction, CategoryNode, CustomerLedgerEntry, Expense, HeldBill, PurchaseOrder (+2 more)
 
 ### Community 7 - "ShopSettings"
 Cohesion: 0.10
-Nodes (14): SupplierErpPanel(), SupplierErpPanelProps, SupplierManagementView(), SupplierManagementViewProps, UPIPaymentModal(), UPIPaymentModalProps, UpiSettingsSection(), UpiSettingsSectionProps (+6 more)
+Nodes (14): AttendanceViewProps, AuditLogsViewProps, GlobalSearchModalProps, InvoiceModalProps, UPIPaymentModal(), UPIPaymentModalProps, UpiSettingsSection(), UpiSettingsSectionProps (+6 more)
 
 ### Community 9 - "erpFetch"
-Cohesion: 0.14
-Nodes (7): CustomerApiService, ExpenseOpexApiService, asList(), erpFetch(), getApiBaseUrl(), PriceHistoryApiService, VendorApiService
+Cohesion: 0.15
+Nodes (7): CustomerApiService, ExpenseOpexApiService, asList(), erpFetch(), num(), PurchaseOrderApiService, toRow()
 
 ### Community 10 - "App.tsx"
-Cohesion: 0.10
-Nodes (20): BackupPreviewInfo, BackupRestoreView(), BackupRestoreViewProps, PriceHistoryView(), ImportBackupResult, INITIAL_SAMPLE_BRANCHES, INITIAL_SAMPLE_CATEGORIES, INITIAL_SAMPLE_CUSTOMERS (+12 more)
+Cohesion: 0.12
+Nodes (15): BackupPreviewInfo, BackupRestoreView(), BackupRestoreViewProps, ImportBackupResult, INITIAL_SAMPLE_BRANCHES, INITIAL_SAMPLE_CATEGORIES, INITIAL_SAMPLE_CUSTOMERS, INITIAL_SAMPLE_EMPLOYEES (+7 more)
 
 ### Community 11 - "productPricing.util.ts"
-Cohesion: 0.26
-Nodes (10): resolveProductBarcode(), adaptErpProductToLocal(), getApiBaseUrl(), getAuthHeaders(), ProductApiService, ToggleSoldOutResult, readPricingObject(), resolveProductDppPrice() (+2 more)
+Cohesion: 0.27
+Nodes (5): PriceHistoryView(), ErpAuditTrailItem, ErpProductPricingDetail, PriceHistoryApiService, PriceHistoryRecord
 
 ### Community 12 - "EDCManager"
 Cohesion: 0.15
@@ -214,10 +204,6 @@ Nodes (3): EdcDeviceIdentifier, EdcStatus, EDCManager
 ### Community 13 - "edc-debit-credit.ts"
 Cohesion: 0.19
 Nodes (25): buildDebitCreditPaymentFrame(), processDebitCreditPayment(), processDebitCreditPaymentSerial(), processDebitCreditPaymentTcp(), arePortPathsEquivalent(), formatDanamonAmount(), getDefaultBaudRate(), getDefaultEdcTimeoutMs() (+17 more)
-
-### Community 14 - "sqliteStorage.ts"
-Cohesion: 0.16
-Nodes (7): DEFAULT_CONFIG, getApiBaseUrl(), getTenantHeaders(), SyncStateListener, SyncWorkerConfig, TransactionSyncService, SyncStats
 
 ### Community 15 - "scripts"
 Cohesion: 0.07
@@ -228,24 +214,24 @@ Cohesion: 0.18
 Nodes (16): closeDatabase(), initDatabase(), handleLocalDoc(), importBusinessSnapshotOnce(), kvGet(), kvSet(), metaGet(), metaSet() (+8 more)
 
 ### Community 17 - "incomingStockApi.service.ts"
-Cohesion: 0.27
-Nodes (5): decodeJwt(), extractEntityId(), IncomingStockApiService, isPoEligibleForGoodsReceipt(), mapPo()
+Cohesion: 0.16
+Nodes (12): IncomingStockErpPanel(), Mode, Props, decodeJwt(), ErpPo, ErpPoItem, ErpWarehouse, extractEntityId() (+4 more)
 
 ### Community 20 - "OutletApiService"
-Cohesion: 0.15
-Nodes (12): BranchManagementView(), NavbarHeader(), NavbarHeaderProps, OutletSwitchModal(), OutletSwitchModalProps, SyncStatusBadge(), adaptErpOutletToBranch(), ErpOutlet (+4 more)
+Cohesion: 0.09
+Nodes (20): BranchManagementView(), NavbarHeader(), NavbarHeaderProps, OutletSwitchModal(), OutletSwitchModalProps, adaptErpOutletToBranch(), ErpOutlet, getApiBaseUrl() (+12 more)
 
 ### Community 21 - "CashRegisterView.tsx"
-Cohesion: 0.16
-Nodes (23): CashRegisterView(), EodClosingModal(), EodClosingModalProps, EodShiftSalesSummary, formatRp(), SalesHistoryView(), ActiveCashierShiftData, formatCashierShiftDisplayCode() (+15 more)
+Cohesion: 0.17
+Nodes (22): CashRegisterView(), EodClosingModal(), EodClosingModalProps, EodShiftSalesSummary, formatRp(), SalesHistoryView(), formatCashierShiftDisplayCode(), buildFromLocalOnly() (+14 more)
 
 ### Community 22 - "types.ts"
-Cohesion: 0.15
-Nodes (3): ProductBatch, OutboxEventStatus, ProductSyncMeta
+Cohesion: 0.16
+Nodes (3): OutboxEventStatus, ProductSyncMeta, SyncStats
 
 ### Community 23 - "erpHttpClient.ts"
 Cohesion: 0.12
-Nodes (11): ErpAuthMode, ErpHttpRequestOptions, ErpRateLimitError, getStoredErpBearerToken(), inFlightGetRequests, readEagleTenantHeaders(), resolveErpBearerToken(), getApiBaseUrl() (+3 more)
+Nodes (9): ErpRateLimitError, getStoredErpBearerToken(), inFlightGetRequests, readEagleTenantHeaders(), resolveErpBearerToken(), getApiBaseUrl(), ProductSyncOptions, ProductSyncResult (+1 more)
 
 ### Community 24 - "edc-protocol.ts"
 Cohesion: 0.16
@@ -260,20 +246,16 @@ Cohesion: 0.09
 Nodes (21): 👤 Author, 🛠️ Build Commands, 🤝 Contribution Guide, 🖥️ Desktop Build Instructions (Windows `.exe`), ⚠️ Disclaimer, 🌐 Downloads, ⚙️ Environment Variables, 🔮 Future Improvements (+13 more)
 
 ### Community 27 - "erpHttpRequest"
-Cohesion: 0.11
-Nodes (21): ProductManagementView(), ProductManagementViewProps, ErpProductSyncService, ErpDepartmentOption, ErpProductCategoryOption, CatalogProductPushCandidate, CatalogPushReason, listCatalogProductsNeedingErpPush() (+13 more)
+Cohesion: 0.05
+Nodes (60): ProductManagementView(), ProductManagementViewProps, ErpCreateProductBody, FlowBProductEnvConfig, LocalProductToErpUpdateOptions, mapLocalProductToErpCreate(), mapLocalProductToErpUpdate(), ErpAuthError (+52 more)
 
 ### Community 28 - "dashboardApi.service.ts"
-Cohesion: 0.24
-Nodes (12): DailyCashierReport, PosSaleRecord, addErpSaleToBreakdown(), addLocalSaleToBreakdown(), DashboardPaymentBreakdown, erpRecordToDisplaySale(), formatLocalDateStr(), getLocalDailyCashierReport() (+4 more)
+Cohesion: 0.14
+Nodes (18): DashboardViewProps, ActiveCashierShift, DailyCashierReport, DashboardAggregatedData, PosPaymentDetail, PosSaleRecord, PosSalesApiResponse, WristbandDashboardStats (+10 more)
 
 ### Community 29 - "🛒 Panduan & Spesifikasi Hardware POS Desktop (Retail POS)"
 Cohesion: 0.10
 Nodes (19): 1. 🖨️ Printer Kasir & Thermal, 2. 🖥️ Mini POS & Terminal Desktop (Local DB Engine), 3. 🔫 Barcode & QR Scanner, 4. 💳 NFC / RFID Reader (Member & Staff), 5. 📱 Sunmi L2ks (Handheld Mobile Computer / PDA), 6. 🔌 Topologi & Diagram Koneksi Perangkat, A. Printer Struk Thermal (Receipt Printer), A. Spesifikasi Utama Sunmi L2ks: (+11 more)
-
-### Community 30 - "CashRegisterShift"
-Cohesion: 0.15
-Nodes (3): CashRegisterShift, CashTransaction, dedupeSalesById()
 
 ### Community 31 - "compilerOptions"
 Cohesion: 0.10
@@ -292,8 +274,8 @@ Cohesion: 0.19
 Nodes (9): createDevHttpAdapter(), createElectronAdapter(), installLocalDocumentAdapter(), KeyValueStore, LEGACY_DOCUMENT_KEYS, LocalDocResult, LocalDocumentAdapter, parseJson() (+1 more)
 
 ### Community 35 - "ssoAuthService.ts"
-Cohesion: 0.14
-Nodes (17): createEmployeeFromSso(), getElectronInvoke(), getSsoBridge(), SsoAuthService, SsoAppMenu, SsoLoginResult, SsoOutlet, SsoUser (+9 more)
+Cohesion: 0.20
+Nodes (12): createEmployeeFromSso(), PinLockModal(), PinLockModalProps, Employee, extractRoleName(), mapSsoRolesToEmployeeRole(), clearPosSessionEmployee(), loadPosSessionEmployee() (+4 more)
 
 ### Community 36 - "edc-qris-inquiry.ts"
 Cohesion: 0.25
@@ -304,7 +286,7 @@ Cohesion: 0.19
 Nodes (23): addColumnIfMissing(), applyMigrationV1(), applyMigrationV2(), applyMigrationV3(), applyMigrationV4(), columnNames(), ensureOutboxColumns(), getDatabase() (+15 more)
 
 ### Community 38 - "SalesHistoryApiService"
-Cohesion: 0.21
+Cohesion: 0.18
 Nodes (8): enrichInvoiceProductNames(), getApiBaseUrl(), getAuthHeaders(), mapByTrxRowsToSaleItems(), readByTrxItemRows(), SalesHistoryApiService, toLocalDateStr(), unwrapErpEnvelope()
 
 ### Community 39 - "edc-manager.ts"
@@ -320,8 +302,8 @@ Cohesion: 0.21
 Nodes (6): SaleItem, attachLocalSaleForReceipt(), enrichSaleItemsWithCatalogNames(), extractErpTrxCodeFromSale(), mergeSaleForReceipt(), saleHasUsefulLineItems()
 
 ### Community 42 - "healthCheckApi.service.ts"
-Cohesion: 0.10
-Nodes (17): CameraScannerModal, CameraScannerModalProps, FirstTimeSetupModal(), FirstTimeSetupModalProps, GlobalSearchModal(), GlobalSearchModalProps, IncomingStockErpPanel(), IncomingStockView() (+9 more)
+Cohesion: 0.09
+Nodes (19): AttendanceView(), AuditLogsView(), CameraScannerModal, CameraScannerModalProps, DashboardView(), FirstTimeSetupModal(), FirstTimeSetupModalProps, GlobalSearchModal() (+11 more)
 
 ### Community 43 - "1. Products API"
 Cohesion: 0.14
@@ -332,8 +314,8 @@ Cohesion: 0.18
 Nodes (6): __dirname, __filename, getNfcManager(), gotTheLock, projectRoot, require
 
 ### Community 45 - "shiftApi.service.ts"
-Cohesion: 0.18
-Nodes (8): EdcApiService, ErpEdcItem, buildErpAuthHeaders(), erpHttpRequest(), getErpApiBaseUrl(), PosBillingApiService, isUuid(), ShiftApiService
+Cohesion: 0.20
+Nodes (7): EdcApiService, ErpEdcItem, buildErpAuthHeaders(), erpHttpRequest(), getErpApiBaseUrl(), PosBillingApiService, EdcConfiguration
 
 ### Community 46 - "PinLockModal.tsx"
 Cohesion: 0.13
@@ -348,16 +330,16 @@ Cohesion: 0.27
 Nodes (8): classifyLinkChunk(), formatLinkByteTrace(), isEdcLinkNak(), buildIngenicoVoidFrame(), createVoidSerialSessionLogger(), logVoidLinkExchange(), normalizeVoidTraceNumber(), resolveVoidSerialLogDir()
 
 ### Community 51 - "priceHistoryApi.service.ts"
-Cohesion: 0.38
-Nodes (5): ExpenseErpPanelProps, ErpCoaItem, ErpOpexItem, ErpVendorOpexRequest, ErpVendor
+Cohesion: 0.21
+Nodes (6): ExpenseErpPanelProps, ErpCoaItem, ErpOpexItem, ErpVendorOpexRequest, ErpVendor, VendorApiService
 
 ### Community 52 - "returnsExchangesApi.service.ts"
 Cohesion: 0.22
 Nodes (8): Concerns, Curl dev endpoint, IPC Electron, Langkah lanjut (di luar Task 3), Perubahan, Task 3 Report — IPC Electron + Vite dev plugin (local SQLite), Tes Node (`bunx tsx --test tests/local-sqlite-foundation.test.ts`), Verifikasi
 
 ### Community 54 - "CustomerManagementView.tsx"
-Cohesion: 0.13
-Nodes (16): Mode, Props, ERP_API_PATHS, ERP_DEFAULT_AUTH_BY_GROUP, ErpPo, ErpPoItem, ErpWarehouse, LocalErpPushResult (+8 more)
+Cohesion: 0.15
+Nodes (12): ERP_API_PATHS, ERP_DEFAULT_AUTH_BY_GROUP, ErpAuthMode, CreatePosSaleItemInput, CreatePosSalePayload, CreatePosSaleResponseData, ErpProductItem, PaymentMethodsFetchResult (+4 more)
 
 ### Community 55 - "Panduan Integrasi FE — en-retail-pos × eal-erp"
 Cohesion: 0.22
@@ -387,10 +369,6 @@ Nodes (7): author, description, main, name, private, type, version
 Cohesion: 0.25
 Nodes (8): nsis, allowToChangeInstallationDirectory, createDesktopShortcut, createStartMenuShortcut, differentialPackage, oneClick, shortcutName, uninstallDisplayName
 
-### Community 62 - "ReportsApiService"
-Cohesion: 0.25
-Nodes (7): ReportsErpPanel(), ReportsErpPanelProps, ReportsView(), ReportsViewProps, DailyCashierSummary, EodClosingSnapshot, SoldItemSummaryItem
-
 ### Community 64 - "5.4 Inventory gudang (JWT)"
 Cohesion: 0.29
 Nodes (7): 5.4 Inventory gudang (JWT), GET `/inventory-warehouse/ledger`, GET `/inventory-warehouse/stock`, GET `/inventory-warehouse/stock/{inventory_stock_id}`, GET `/inventory-warehouse/warehouses`, GET `/inventory-warehouse/warehouses/{warehouse_id}`, POST `/inventory-warehouse/stock/adjust`
@@ -412,8 +390,8 @@ Cohesion: 0.29
 Nodes (6): args, __dirname, __filename, pkg, pkgPath, shouldPush
 
 ### Community 70 - "UpdaterToast.tsx"
-Cohesion: 0.13
-Nodes (17): DashboardView(), DashboardViewProps, ExpenseErpPanel(), ExpenseManagementView(), ExpenseManagementViewProps, Sidebar(), SidebarProps, ActiveCashierShift (+9 more)
+Cohesion: 0.15
+Nodes (14): ExpenseErpPanel(), ExpenseManagementView(), ExpenseManagementViewProps, Sidebar(), SidebarProps, ComboItem, ExpenseCategory, POItem (+6 more)
 
 ### Community 71 - "5.7 Shift & laporan (JWT)"
 Cohesion: 0.33
@@ -464,64 +442,44 @@ Cohesion: 0.17
 Nodes (11): Changes (functional), Commits, Concerns, Scope not touched, Self-review, Status, Step 2 — failing test (before implementation), Step 4 — passing test (after implementation) (+3 more)
 
 ### Community 87 - "vite.config.ts"
-Cohesion: 0.14
-Nodes (10): AttendanceView(), AttendanceViewProps, AuditLogsView(), AuditLogsViewProps, EmployeeManagementView(), EmployeeManagementViewProps, EmployeeAuthApiService, SsoRoleDetail (+2 more)
+Cohesion: 0.27
+Nodes (5): EmployeeManagementView(), EmployeeManagementViewProps, EmployeeAuthApiService, SsoRoleDetail, EmployeeRole
 
 ### Community 88 - "Global Constraints"
 Cohesion: 0.22
 Nodes (8): Fondasi SQLite POS Lokal — Implementation Plan, Global Constraints, Rencana berikutnya, Self-review, Task 1: Migrasi skema versi 4, Task 2: Salin dokumen bisnis sekali tanpa menimpa baris yang ada, Task 3: IPC Electron dan endpoint dev, Task 4: Arahkan sqliteStorage ke file SQLite
 
 ### Community 90 - "Sale"
-Cohesion: 0.14
-Nodes (11): InvoiceModalProps, SALES_HISTORY_LABELS, SalesHistoryViewProps, DashboardAggregatedData, PosSaleByTrxResponse, PosSaleInvoiceResponse, SalesHistoryAggregate, SalesHistoryListMode (+3 more)
+Cohesion: 0.19
+Nodes (10): SALES_HISTORY_LABELS, SalesHistoryViewProps, PosSaleByTrxResponse, PosSaleInvoiceResponse, SalesHistoryAggregate, SalesHistoryListMode, isErpListMirrorSale(), isMachineOriginatedSale() (+2 more)
 
 ### Community 91 - "reportsApi.service.ts"
-Cohesion: 0.29
-Nodes (6): DateFilterType, PaymentFilterType, ReturnsExchangesView(), ReturnsExchangesViewProps, SearchSuggestion, StatusFilterType
-
-### Community 92 - "localTrxCode.util.ts"
-Cohesion: 0.26
-Nodes (12): canReuseInvoiceAsErpTrx(), shouldDeferToPosSaleErpSync(), computeNextLocalTrxCode(), dayPrefixForDate(), existingErpTrxFromOutboxFields(), formatLocalTrxCode(), isErpStyleTrxCode(), isLegacyLocalInvoiceNumber() (+4 more)
-
-### Community 97 - "erpProductSync.service.ts"
-Cohesion: 0.18
-Nodes (10): ErpCreateProductBody, FlowBProductEnvConfig, LocalProductToErpUpdateOptions, mapLocalProductToErpCreate(), mapLocalProductToErpUpdate(), ErpAuthError, productSyncInFlight, ProductSyncMetaPatch (+2 more)
+Cohesion: 0.21
+Nodes (8): DateFilterType, PaymentFilterType, ReturnsExchangesView(), ReturnsExchangesViewProps, SearchSuggestion, StatusFilterType, SalesHistoryResult, Sale
 
 ### Community 99 - "salesHistoryApi.service.ts"
-Cohesion: 0.20
-Nodes (12): aggregateSalesRows(), ByTrxItemRow, dedupeByInvoiceKey(), dedupeLocalSalesById(), FetchSalesParams, filterSalesForHistoryParams(), isLocalPendingSale(), mergeErpPageWithLocalPending() (+4 more)
+Cohesion: 0.14
+Nodes (19): aggregateSalesRows(), ByTrxItemRow, dedupeByInvoiceKey(), dedupeLocalSalesById(), FetchSalesParams, filterSalesForHistoryParams(), isLocalPendingSale(), mapErpSaleToLocalSale() (+11 more)
 
 ### Community 100 - "dashboardApi.service.ts"
-Cohesion: 0.27
-Nodes (7): DashboardApiService, formatLocalDate(), getApiBaseUrl(), getAuthHeaders(), PosPaymentDetail, PosSalesApiResponse, WristbandDashboardStats
+Cohesion: 0.47
+Nodes (4): DashboardApiService, formatLocalDate(), getApiBaseUrl(), getAuthHeaders()
 
 ### Community 101 - "sqliteDB"
-Cohesion: 0.29
-Nodes (7): HealthMonitorView(), sqliteDB, ErpHealthStatus, getApiBaseUrl(), getTenantHeaders(), HardwareRuntimeStatus, HealthCheckApiService
-
-### Community 102 - "PurchaseOrderApiService"
-Cohesion: 0.20
-Nodes (3): num(), PurchaseOrderApiService, toRow()
+Cohesion: 0.31
+Nodes (6): HealthMonitorView(), ErpHealthStatus, getApiBaseUrl(), getTenantHeaders(), HardwareRuntimeStatus, HealthCheckApiService
 
 ### Community 103 - "returnsExchangesApi.service.ts"
 Cohesion: 0.29
 Nodes (7): ApiActionResult, getApiBaseUrl(), getAuthHeaders(), RemoveItemsInput, ReturnsExchangesApiService, ReviseSaleInput, VoidSaleInput
 
 ### Community 104 - "PinLockModal.tsx"
-Cohesion: 0.31
-Nodes (5): PinLockModalProps, appLogger, isDev, syncEdcMasterFromErp(), FlushLocalProductsToErp
+Cohesion: 0.38
+Nodes (3): appLogger, isDev, FlushLocalProductsToErp
 
 ### Community 105 - "LocalWriteErpPushService"
-Cohesion: 0.31
-Nodes (4): LocalWriteErpPushService, resolveErpProductId(), shouldMirrorLocalWritesToErp(), Supplier
-
-### Community 106 - "isUuid"
-Cohesion: 0.42
-Nodes (8): isUuid(), fetchErpStockSum(), buildErpSaleLineItemsForSync(), mergePosSaleLineItems(), isProductCheckoutReady(), isProductCheckoutReadyResolved(), resolveCheckoutProductId(), resolveCheckoutProductIdResolved()
-
-### Community 107 - "posSaleSyncOutbox.ts"
-Cohesion: 0.33
-Nodes (7): dequeuePosSaleSync(), loadMetaMap(), MetaMap, PosSaleSyncPaymentMode, resolveExistingErpTrxFromOutbox(), retainPosSaleSyncOutboxForLocalSaleIds(), saveMetaMap()
+Cohesion: 0.20
+Nodes (8): SupplierErpPanel(), SupplierErpPanelProps, SupplierManagementViewProps, LocalErpPushResult, LocalWriteErpPushService, resolveErpProductId(), shouldMirrorLocalWritesToErp(), Supplier
 
 ### Community 108 - "Task 4 Report — Route sqliteStorage through SQLite"
 Cohesion: 0.22
@@ -531,49 +489,45 @@ Nodes (8): `bunx tsc --noEmit`, `bunx tsx --test tests/local-sqlite-foundation.t
 Cohesion: 0.32
 Nodes (4): getApiBaseUrl(), getTenantHeaders(), PromotionApiService, PromotionType
 
+### Community 110 - "ReportsApiService"
+Cohesion: 0.22
+Nodes (6): ReportsErpPanelProps, DailyCashierSummary, EodClosingSnapshot, ReportsApiService, SoldItemSummaryItem, SubmitEodClosingPayload
+
 ### Community 111 - "BarcodeGeneratorView.tsx"
 Cohesion: 0.33
 Nodes (4): BarcodeGeneratorView(), BarcodeGeneratorViewProps, LabelDesignerModal(), LabelDesignerModalProps
 
 ### Community 112 - "InventoryIntelligenceView.tsx"
-Cohesion: 0.43
+Cohesion: 0.31
 Nodes (5): InventoryIntelligenceView(), InventoryIntelligenceViewProps, ErpSoldItemSummary, ErpWarehouseStockItem, InventoryIntelligenceApiService
 
 ### Community 113 - "erpSyncTrace.service.ts"
-Cohesion: 0.33
-Nodes (5): ErpSyncEntity, ErpSyncOperation, ErpSyncTracePayload, ErpSyncTraceStatus, formatErpSyncAuditDetails()
+Cohesion: 0.32
+Nodes (6): sqliteDB, ErpSyncEntity, ErpSyncOperation, ErpSyncTracePayload, ErpSyncTraceStatus, formatErpSyncAuditDetails()
 
 ### Community 114 - "shiftApi.service.ts"
-Cohesion: 0.40
-Nodes (4): CloseShiftPayload, MeActiveShiftPayload, MeActiveShiftType, OpenShiftPayload
-
-### Community 115 - "machineSalesFilter.util.ts"
-Cohesion: 0.60
-Nodes (3): isErpListMirrorSale(), isMachineOriginatedSale(), isSafeToPurgeErpListMirror()
-
-### Community 116 - "posSalesList.util.ts"
-Cohesion: 0.50
-Nodes (4): isRecord(), normalizePosSalesListResponse(), PosSalesListMeta, PosSalesListRow
+Cohesion: 0.24
+Nodes (7): ActiveCashierShiftData, CloseShiftPayload, isUuid(), MeActiveShiftPayload, MeActiveShiftType, OpenShiftPayload, ShiftApiService
 
 ## Knowledge Gaps
 - **414 isolated node(s):** `SKIP_DOCUMENT_KEYS`, `ActiveOperationRecord`, `VOID_PIPE_FIELD`, `LINK_CONTROL_BYTE_NAMES`, `EMPTY_PARSED_FIELDS` (+409 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **16 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SQLiteStorageEngine` connect `SQLiteStorageEngine` to `edc-config.ts`, `ShopSettings`, `.persistData`, `App.tsx`, `sqliteStorage.ts`, `.persistTransactionOutbox`, `types.ts`, `erpHttpRequest`, `CashRegisterShift`, `sqliteDB`, `ssoAuthService.ts`, `SalesHistoryView.tsx`, `healthCheckApi.service.ts`, `.addAuditLog`, `.getProductById`, `localWriteErpPush.service.ts`, `saleReceiptItems.util.ts`, `UpdaterToast.tsx`, `vite.config.ts`, `Sale`, `localTrxCode.util.ts`, `.constructor`, `LocalWriteErpPushService`?**
-  _High betweenness centrality (0.085) - this node is a cross-community bridge._
+- **Why does `SQLiteStorageEngine` connect `SQLiteStorageEngine` to `posSaleErpSync.service.ts`, `ShopSettings`, `.persistData`, `App.tsx`, `productPricing.util.ts`, `sqliteStorage.ts`, `.persistTransactionOutbox`, `OutletApiService`, `types.ts`, `erpHttpRequest`, `dashboardApi.service.ts`, `CashRegisterShift`, `sqliteDB`, `ssoAuthService.ts`, `SalesHistoryView.tsx`, `healthCheckApi.service.ts`, `shiftApi.service.ts`, `.addAuditLog`, `.getProductById`, `localWriteErpPush.service.ts`, `reportsApi.service.ts`, `LocalWriteErpPushService`?**
+  _High betweenness centrality (0.084) - this node is a cross-community bridge._
 - **Why does `EDCManager` connect `EDCManager` to `POSBillingView.tsx`, `edc-debit-credit.ts`, `edc-manager.ts`?**
   _High betweenness centrality (0.045) - this node is a cross-community bridge._
-- **Why does `Product` connect `erpHttpRequest` to `POSBillingView.tsx`, `Product`, `SQLiteStorageEngine`, `.persistData`, `App.tsx`, `productPricing.util.ts`, `.persistTransactionOutbox`, `types.ts`, `erpHttpClient.ts`, `PurchaseOrderView.tsx`, `healthCheckApi.service.ts`, `CustomerManagementView.tsx`, `ReportsApiService`, `UpdaterToast.tsx`, `reportsApi.service.ts`, `erpProductSync.service.ts`, `LocalWriteErpPushService`, `isUuid`, `BarcodeGeneratorView.tsx`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `Sale` connect `reportsApi.service.ts` to `POSBillingView.tsx`, `posSaleErpSync.service.ts`, `InvoiceModal.tsx`, `salesHistoryApi.service.ts`, `SQLiteStorageEngine`, `ShopSettings`, `SalesHistoryApiService`, `SalesHistoryView.tsx`, `healthCheckApi.service.ts`, `App.tsx`, `UpdaterToast.tsx`, `sqliteStorage.ts`, `erpSyncTrace.service.ts`, `localWriteErpPush.service.ts`, `.persistTransactionOutbox`, `erpHttpClient.ts`, `Sale`, `dashboardApi.service.ts`?**
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **What connects `SKIP_DOCUMENT_KEYS`, `ActiveOperationRecord`, `VOID_PIPE_FIELD` to the rest of the system?**
   _414 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `POSBillingView.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.050102951269732326 - nodes in this community are weakly interconnected._
-- **Should `Product` be split into smaller, more focused modules?**
-  _Cohesion score 0.1319073083778966 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07619738751814223 - nodes in this community are weakly interconnected._
+- **Should `posSaleErpSync.service.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.055651176133103844 - nodes in this community are weakly interconnected._
 - **Should `InvoiceModal.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.07853107344632769 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05197368421052632 - nodes in this community are weakly interconnected._

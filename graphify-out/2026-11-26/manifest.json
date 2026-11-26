@@ -370,8 +370,8 @@
     "semantic_hash": ""
   },
   "src/db/sqliteStorage.ts": {
-    "mtime": 1795708565.5088592,
-    "ast_hash": "675552579b5a2864fea2e5890f941ea6",
+    "mtime": 1795708588.1644032,
+    "ast_hash": "225233f2fe734c3e6248de8a6d53f542",
     "semantic_hash": ""
   },
   "src/hooks/useAutoUpdater.ts": {
@@ -880,8 +880,8 @@
     "semantic_hash": ""
   },
   ".superpowers/sdd/progress.md": {
-    "mtime": 1795708550.7665784,
-    "ast_hash": "798ac510bc4fa398c8fac531c7c9f5e7",
+    "mtime": 1795708627.5960405,
+    "ast_hash": "ad7fc48dd6fcb2f2b3e304446a413356",
     "semantic_hash": ""
   },
   ".superpowers/sdd/task-1-brief.md": {
@@ -932,6 +932,11 @@
   ".superpowers/sdd/task-4-brief.md": {
     "mtime": 1795708550.7835789,
     "ast_hash": "26ad5dfe24b2fab489c9d8aaa5bb82d7",
+    "semantic_hash": ""
+  },
+  ".superpowers/sdd/task-4-report.md": {
+    "mtime": 1795708604.412131,
+    "ast_hash": "d672ee82269501c89846c662810f7e0a",
     "semantic_hash": ""
   }
 }
