@@ -28,6 +28,11 @@ pnpm-debug.log*
 .env.staging
 .env.example
 
+# Local dev SQLite (Vite pos-dev-db plugin)
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+
 # OS / Editor generated files
 .DS_Store
 .vscode/

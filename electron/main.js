@@ -13,6 +13,7 @@ import dotenv from 'dotenv';
 import pkg from 'electron-updater';
 const { autoUpdater } = pkg;
 import * as dbManager from './db/database.js';
+import { handleLocalDoc } from './db/local-documents.js';
 import { ssoManager } from './sso/sso-manager.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -632,6 +633,17 @@ ipcMain.handle('restart-and-install', () => {
 });
 
 // --- Native SQLite Database IPC Handlers (Validated & Scoped) ---
+ipcMain.on('db:local-doc', (event, payload) => {
+  try {
+    event.returnValue = handleLocalDoc(dbManager.getDatabase(), payload);
+  } catch (err) {
+    event.returnValue = {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+});
+
 ipcMain.on('db:record-sale-atomic-sync', (event, params) => {
   try {
     const result = dbManager.recordSaleAtomic(null, params);

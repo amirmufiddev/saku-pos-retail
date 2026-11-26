@@ -88,6 +88,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     reconcileMissingOutboxFromSales: () => ipcRenderer.invoke('db:reconcile-missing-outbox'),
     migrateFromLegacyJson: (legacyData) => ipcRenderer.invoke('db:migrate-legacy-json', legacyData),
   },
+  localDb: {
+    call: (payload) => ipcRenderer.sendSync('db:local-doc', payload),
+  },
   isElectron: true,
   platform: process.platform,
 });
@@ -163,6 +166,9 @@ contextBridge.exposeInMainWorld('electron', {
     reclaimStalledInFlightOutbox: (maxAgeMs) => ipcRenderer.invoke('db:reclaim-stalled-outbox', maxAgeMs),
     reconcileMissingOutboxFromSales: () => ipcRenderer.invoke('db:reconcile-missing-outbox'),
     migrateFromLegacyJson: (legacyData) => ipcRenderer.invoke('db:migrate-legacy-json', legacyData),
+  },
+  localDb: {
+    call: (payload) => ipcRenderer.sendSync('db:local-doc', payload),
   },
   isElectron: true,
 });
