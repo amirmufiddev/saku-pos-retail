@@ -1,6 +1,6 @@
-# 🛒 Panduan & Spesifikasi Hardware POS Desktop (Retail POS)
+# 🛒 Panduan & Spesifikasi Hardware POS Desktop (SakuPOS - Retail)
 
-Dokumen ini berisi panduan pemilihan, integrasi, dan spesifikasi teknis hardware yang kompatibel dengan aplikasi **Retail POS (Electron + SQLite)** untuk operasional toko dan retail jangka panjang (5–10 tahun).
+Dokumen ini berisi panduan pemilihan, integrasi, dan spesifikasi teknis hardware yang kompatibel dengan aplikasi **SakuPOS - Retail (Electron + SQLite)** untuk operasional toko dan retail jangka panjang (5–10 tahun).
 
 ---
 
@@ -143,7 +143,7 @@ Digunakan untuk:
                        │   (Mini PC Fanless / All-in-One POS)        │
                        │   - OS: Windows 10/11 64-bit                 │
                        │   - Engine: Electron + SQLite Local DB       │
-                       │   - Branding: Retail POS               │
+                       │   - Branding: SakuPOS - Retail         │
                        └───────┬──────────────┬──────────────┬────────┘
                                │              │              │
          ┌─────────────────────┼──────────────┼──────────────┼─────────────────────┐

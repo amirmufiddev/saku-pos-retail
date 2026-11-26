@@ -43,8 +43,8 @@ it("Receipt formatting: Includes pemungut pajak footer lines and excludes copy l
     ],
   };
 
-  assert.strictEqual(DEFAULT_COMPANY_NAME, "Retail POS");
-  assert.strictEqual(DEFAULT_SETTINGS.companyName, "Retail POS");
+  assert.strictEqual(DEFAULT_COMPANY_NAME, "SakuPOS - Retail");
+  assert.strictEqual(DEFAULT_SETTINGS.companyName, "SakuPOS - Retail");
   assert.strictEqual(DEFAULT_RECEIPT_TAX_COLLECTOR_NAME, "Pemungut Pajak");
   assert.strictEqual(
     DEFAULT_RECEIPT_TAX_COLLECTOR_NPWP,

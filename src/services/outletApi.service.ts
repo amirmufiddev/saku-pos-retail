@@ -92,7 +92,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 }
 
 /**
- * Adapter: Mengubah objek ERP Outlet menjadi objek Branch (Retail POS)
+ * Adapter: Mengubah objek ERP Outlet menjadi objek Branch (SakuPOS - Retail)
  */
 export function adaptErpOutletToBranch(
   outlet: ErpOutlet,

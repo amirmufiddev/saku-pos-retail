@@ -1,6 +1,6 @@
-# Retail POS 🛒⚡
+# SakuPOS - Retail 🛒⚡
 
-> 🚀 A modern offline-first Retail POS built with React, TypeScript, Tailwind CSS, Electron, and SQLite. Designed for supermarkets, grocery stores, and retail businesses.
+> 🚀 Aplikasi **Point of Sale (POS), Inventaris, Kasir & Manajemen Toko Retail** berbasis *offline-first* yang dibangun dengan React 19, TypeScript, Tailwind CSS v4, Electron, dan SQLite. Dirancang khusus untuk **UMKM, minimarket, toko kelontong modern, dan jaringan retail multi-cabang**.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react)](https://react.dev/)
@@ -8,209 +8,148 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?logo=tailwindcss)](https://tailwindcss.com/)
 [![Electron](https://img.shields.io/badge/Electron-43-47848F?logo=electron)](https://www.electronjs.org/)
 
-A high-performance, **100% Offline-First Grocery POS, Inventory, and Billing System** built with React 19, TypeScript, Tailwind CSS, and Electron. Designed for supermarkets, retail grocery stores, and Kirana outlets requiring instant hardware USB barcode scanning, offline dynamic UPI payments, local SQLite-backed persistence, and AI-driven stock intelligence.
+> 📄 Lihat dokumen profil produk lengkap (7 bagian) di [`docs/PRODUCT_DETAILS.md`](docs/PRODUCT_DETAILS.md).
 
 ---
 
-## 🌐 Downloads
+## 1. Description
 
-- 🌍 **Official Website:** https://ppl-call-me-sk.web.app
-- 📦 **Latest GitHub Release:** https://github.com/PplCallMeSk-15/retail-pos/releases
+**SakuPOS - Retail** adalah sistem kasir (*Point of Sale*) dan manajemen operasional toko retail berkinerja tinggi dengan arsitektur **100% Offline-First**. Seluruh proses transaksi kasir, pengelolaan stok barang, manajemen shift laci kas, pencatatan piutang pelanggan, pencetakan struk & label barcode, hingga laporan laba rugi dijalankan secara lokal di SQLite tanpa bergantung pada koneksi internet.
 
----
+## 2. Overview
 
-## 🌟 Key Features
+Aplikasi ini menggabungkan antarmuka web modern berbasis React + Vite dengan ketahanan penyimpanan lokal **SQLite (`node:sqlite` WAL mode)** di Electron Desktop maupun browser. Kasir dapat melayani antrean dengan pemindai barcode USB (<100ms) atau kamera webcam, memproses pembayaran multi-metode (Tunai, QRIS/UPI, Kartu via EDC, Kredit Pelanggan, NFC), dan mencetak struk thermal 58mm/80mm maupun invoice A4 PDF. Untuk kebutuhan multi-outlet, **SakuPOS - Retail** juga mendukung mode hybrid sinkronisasi katalog & transaksi ke server ERP/SSO bila konfigurasi cloud diaktifkan.
 
-- **⚡ Ultra-Fast Barcode POS Billing**: Sub-100ms USB hardware barcode scanner support (wedge detection), auto-focus guard, audio feedback, and camera scanner backup.
-- **📱 Dynamic UPI QR Payment Module**: Generates instant compliant UPI payment QR codes (`upi://pay`) with merchant VPA and exact invoice totals without external payment gateway fees.
-- **📦 Complete Inventory & Batch Control**: Track stock quantities, low-stock threshold alerts, cost prices, selling prices, wholesale rates, and expiration dates.
-- **🤖 AI-Powered Smart Reordering**: Integrated Google Gemini AI analysis for automated demand forecasting, deadstock warnings, and purchase order drafting.
-- **👥 Customer Ledger & Khata Dues**: Track customer credit accounts, transaction histories, and pending balance payments.
-- **🏢 Multi-Branch & Employee Security**: Multi-store location switching, staff attendance logs, and PIN-protected admin actions.
-- **🧾 Custom Barcode Label & Receipt Designer**: Built-in visual label designer and thermal print engine with custom shop headers and GST formatting.
-- **🛡️ Local SQLite Storage & Disaster Recovery**: Embedded client-side SQLite storage with one-click full database JSON export, import, and recycle bin recovery.
-- **💻 Desktop Electron Package**: Ready to package into a standalone offline Windows `.exe` installer or Linux AppImage.
+## 3. Client
 
----
+- **Target Segmen:** **UMKM & Minimarket**
+- Cocok untuk minimarket mandiri, toko kelontong modern, toko pakaian/aksesoris retail, kedai makanan & minuman kemasan, serta bisnis retail yang mengelola satu maupun banyak cabang.
 
-## 📸 Screenshots
+## 4. Service
 
-|            Billing Terminal (POS)            |             Smart Inventory & AI Reorder             |
-| :------------------------------------------: | :--------------------------------------------------: |
-| ![POS Terminal](screenshots/pos-billing.png) | ![Inventory Intelligence](screenshots/inventory.png) |
+- **Deployment Kasir Desktop (`.exe`) & Web App:** Paket installer Windows offline via Electron Builder serta bundle web statis untuk mode kiosk lokal atau cloud hosting.
+- **Integrasi Hardware Kasir:** Dukungan *USB HID Barcode Scanner*, *Webcam Scanner*, printer thermal 58mm/80mm & label barcode, mesin EDC (`serialport`), dan NFC/RFID reader (`nfc-pcsc`).
+- **Manajemen Operasional & Inventaris End-to-End:** Kontrol stok SKU/batch, *Purchase Order*, *Smart Reorder* berbasis AI, manajemen shift kasir (X-Report & EOD Z-Report), piutang pelanggan, serta backup & restore database.
 
-|        Dynamic UPI QR Generator         |    Business Reports & Analytics     |
-| :-------------------------------------: | :---------------------------------: |
-| ![UPI Payments](screenshots/upi-qr.png) | ![Reports](screenshots/reports.png) |
+## 5. Tech Stack
 
----
+- **Frontend:** React 19, TypeScript 5.8, Tailwind CSS v4, Lucide React Icons, Motion
+- **Barcode, QR & PDF:** `@zxing/browser`, `@zxing/library`, `html5-qrcode`, `JsBarcode`, `qrcode`, `jsPDF`, `html2canvas`
+- **Desktop & Hardware Runtime:** Electron 43, `electron-builder`, `electron-updater`, `serialport`, `nfc-pcsc`
+- **Local Persistence:** Native SQLite (`node:sqlite` WAL mode) & client-side SQLite/LocalStorage wrapper (`src/db/sqliteStorage.ts`)
+- **AI Integration:** `@google/genai` (Google Gemini API)
+- **Build & Server:** Vite 6, Express 4, `dotenv`
 
-## 🛠️ Tech Stack
+## 6. Features
 
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Lucide React Icons, Motion
-- **Barcode Engine**: `@zxing/browser`, `@zxing/library`, `JsBarcode`
-- **Desktop Runtime**: Electron 43, `electron-builder`
-- **Local Persistence**: Client-side SQLite & IndexedDB storage wrapper
-- **AI Integration**: `@google/genai` (Google Gemini API)
-- **Build System**: Vite 6, TypeScript 5.8
+- **⚡ Ultra-Fast POS Billing:** Pencarian instan, barcode scanner USB (<100ms), kamera scanner (`F4`), *Hold Bill*, shortcut keyboard (`F2`, `F3`, `Ctrl+K`), perhitungan DPP & PPN otomatis, serta proteksi PIN Manajer untuk diskon besar.
+- **💳 Multi-Payment & EDC Integration:** Pembayaran Tunai, Dynamic QRIS/UPI QR (`upi://pay`), Kartu Debit/Kredit via mesin EDC (`serialport`), Kredit Pelanggan (*Dues*), dan Store Coin/NFC.
+- **💰 Cash Register Drawer & Shift Reconciliation:** Modal awal shift, kas masuk/keluar, *safe drops*, perhitungan selisih kas (*variance*), cetak X-Report & tutup shift End-of-Day (Z-Report).
+- **📦 Inventory, Batch & Purchase Orders:** Pelacakan stok SKU, harga pokok, margin otomatis, harga bertingkat (retail/grosir/VIP), peringatan stok menipis & kadaluwarsa, *Quick Restock*, dan PO supplier.
+- **🤖 AI Smart Reorder & Analytics:** Integrasi Google Gemini API untuk proyeksi kebutuhan stok ulang dan deteksi barang lambat laku (*deadstock*).
+- **🏷️ Barcode Studio & Thermal Receipt Engine:** Desainer label harga/barcode Code128 siap cetak (*Orange Tag*, *Classic White*, *Rack Designer*) serta cetak struk 58mm/80mm & A4 PDF.
+- **👥 CRM, Multi-Cabang & Role PIN Karyawan:** Buku piutang pelanggan & poin loyalitas, direktori supplier, absensi harian staf, hak akses PIN (`Owner`, `Manager`, `Cashier`), serta manajemen multi-cabang.
+- **🛡️ Audit Trail, Recycle Bin & Backup/Restore:** Log aktivitas keamanan, pemulihan data terhapus, *System Health Monitor*, serta ekspor/impor database lokal satu klik.
+
+## 7. Screenshots
+
+| Dashboard & Ringkasan Toko | Terminal Kasir (POS Billing) |
+| :---: | :---: |
+| ![Dashboard](screenshots/01-dashboard.png) | ![POS Billing](screenshots/02-pos-billing.png) |
+
+| Katalog Produk & Stok | Manajemen Shift & Laci Kasir |
+| :---: | :---: |
+| ![Products Inventory](screenshots/03-inventory-products.png) | ![Cash Drawer Shifts](screenshots/04-cash-register-shift.png) |
+
+| Laporan Penjualan & Laba Rugi | Studio Barcode & Label Harga |
+| :---: | :---: |
+| ![Reports & Analytics](screenshots/05-reports-analytics.png) | ![Label Designer](screenshots/06-barcode-generator.png) |
 
 ---
 
 ## 📁 Project Folder Structure
 
-```
-retail-pos/
-├── assets/                     # Public static assets & icons
-├── docs/                       # Project documentation
-│   ├── API.md                  # Internal API reference
-│   ├── BUILD.md                # Desktop build guide
-│   ├── CONFIGURATION.md        # Configuration settings
-│   ├── DEPLOYMENT.md           # Web & local deployment guide
-│   ├── INSTALLATION.md         # Setup and installation steps
-│   └── FAQ.md                  # Frequently asked questions
-├── electron/                   # Electron main & preload scripts
+```text
+sakupos-retail/
+├── assets/                     # Icon & logo aplikasi (.png, .ico)
+├── docs/                       # Dokumentasi teknis & profil produk
+│   ├── PRODUCT_DETAILS.md      # Deskripsi & detail produk (7 bagian)
+│   ├── API.md                  # Referensi internal API SQLite
+│   ├── BUILD.md                # Panduan build web & desktop
+│   ├── CONFIGURATION.md        # Pengaturan konfigurasi
+│   ├── DEPLOYMENT.md           # Panduan deployment web & lokal
+│   ├── HARDWARE_SPECIFICATION.md
+│   └── INSTALLATION.md         # Panduan instalasi awal
+├── electron/                   # Electron main, preload, SQLite, EDC & NFC
+│   ├── db/                     # Engine SQLite native (node:sqlite)
+│   ├── edc/                    # Integrasi serial mesin EDC
+│   ├── nfc/                    # Integrasi NFC PC/SC
+│   ├── sso/                    # OAuth 2.0 PKCE SSO manager
 │   ├── main.js                 # Electron main process
-│   ├── preload.js              # Electron preload bridge
-│   └── README_ELECTRON_WINDOWS_EXE.md
-├── release/                    # Output directory for compiled installers
-├── screenshots/                # Application preview screenshots
-├── src/                        # React application source code
-│   ├── components/             # UI Views & Modal components
-│   ├── db/                     # SQLite local storage layer
-│   ├── services/               # Payment & service utilities
-│   ├── utils/                  # Sound & helper functions
-│   ├── App.tsx                 # Main application controller
-│   ├── main.tsx                # React root renderer
-│   ├── index.css               # Tailwind CSS entry
-│   └── types.ts                # Global TypeScript definitions
-├── .env.example                # Sample environment configuration
-├── .gitignore                  # Git ignore directives
-├── CHANGELOG.md                # Version history log
-├── index.html                  # HTML entry template
-├── LICENSE                     # MIT Open Source License
-├── package.json                # Project dependencies & npm scripts
-├── tsconfig.json               # TypeScript configuration
-└── vite.config.ts              # Vite bundle configuration
+│   └── preload.js              # Electron preload bridge
+├── public/                     # Aset statis publik (favicon & logo)
+├── screenshots/                # Screenshot fitur unggulan aplikasi
+├── src/                        # Kode sumber aplikasi React
+│   ├── components/             # Seluruh modul tampilan & modal POS
+│   ├── db/                     # Layer penyimpanan lokal & adapter SQLite
+│   ├── services/               # Layanan pembayaran, sync & API
+│   ├── utils/                  # Helper struk, pajak, audio & sesi
+│   ├── App.tsx                 # Controller utama aplikasi
+│   ├── main.tsx                # Entry point React
+│   └── types.ts                # Definisi tipe TypeScript global
+├── .env.example                # Template variabel environment
+├── CHANGELOG.md                # Catatan perubahan versi
+├── index.html                  # Template HTML utama
+├── LICENSE                     # Lisensi MIT
+├── package.json                # Dependensi & skrip build
+├── tsconfig.json               # Konfigurasi TypeScript
+└── vite.config.ts              # Konfigurasi bundler Vite
 ```
 
 ---
 
 ## 📋 System Requirements
 
-- **Node.js**: v18.0.0 or higher
-- **npm**: v9.0.0 or higher (or `pnpm` / `bun`)
-- **OS**: Windows 10/11, macOS, or Linux
-- **Hardware**: Any USB Barcode Scanner (HID Keyboard Wedge Mode) or Standard Webcam
+- **Node.js:** v18.0.0 atau lebih baru
+- **Package Manager:** npm v9+ / Bun
+- **OS:** Windows 10/11 (x64), macOS, atau Linux
+- **Hardware:** USB Barcode Scanner (HID Keyboard Wedge Mode), Thermal Printer 58mm/80mm, Webcam (opsional)
 
 ---
 
 ## ⚙️ Environment Variables
 
-Copy `.env.example` to `.env` in your project root:
+Salin `.env.example` ke `.env`:
 
 ```bash
 cp .env.example .env
 ```
 
-Define the following optional key for AI Smart Reordering features:
-
-```env
-# Optional Gemini API key for smart stock reordering insights
-GEMINI_API_KEY=YOUR_GEMINI_API_KEY
-
-# Application Host URL
-APP_URL=http://localhost:3000
-```
+Lalu sesuaikan konfigurasi outlet, terminal, dan (opsional) kunci Gemini API / URL ERP bila menggunakan fitur AI atau sinkronisasi cloud.
 
 ---
 
-## 🚀 Installation & Quick Start
-
-1. **Clone the Repository**:
-
-   ```bash
-   git clone https://github.com/PplCallMeSk-15/retail-pos.git
-   cd retail-pos
-   ```
-
-2. **Install Dependencies**:
-
-   ```bash
-   npm install
-   ```
-
-3. **Start Development Server**:
-   ```bash
-   npm run dev
-   ```
-   Open `http://localhost:3000` in your browser.
-
----
-
-## 🛠️ Build Commands
-
-### Web Build
+## 🚀 Quick Start & Build Commands
 
 ```bash
-npm run build
+# Install dependencies
+npm install
+
+# Jalankan development server (http://localhost:3000)
+npm run dev
+
+# Build bundle web produksi (dist/)
+npx vite build
+
+# Jalankan mode Electron Desktop (development)
+npm run electron:dev
+
+# Build Windows Installer (.exe)
+npm run build:win:prod
 ```
 
-Generates production-ready static web bundle in `dist/`.
-
-### Preview Local Build
-
-```bash
-npm run preview
-```
-
-### Type Check & Linting
-
-```bash
-npm run lint
-```
-
----
-
-## 🖥️ Desktop Build Instructions (Windows `.exe`)
-
-To package this application as a native, standalone offline Windows `.exe` installer:
-
-1. **Install Electron Builder** (included in devDependencies):
-
-   ```bash
-   npm install --save-dev electron electron-builder
-   ```
-
-2. **Launch Electron Dev Mode**:
-
-   ```bash
-   npm run electron:dev
-   ```
-
-3. **Compile Windows Installer (`.exe`)**:
-   ```bash
-   npm run electron:build
-   ```
-
-The output executable will be placed in `release/`:
-
-- `Retail POS Setup.exe`
-
----
-
-## ⚠️ Known Limitations
-
-- **Single Device Local Storage by Default**: Data is saved directly inside the browser's local SQLite/IndexedDB engine. For multi-terminal synchronization, export and sync database backups periodically.
-- **Thermal Printing**: Web browser security requires confirming the system print dialog unless running inside the native Electron desktop container with silent printing flags enabled.
-
----
-
-## 🔮 Future Improvements
-
-- [ ] Multi-terminal LAN syncing over local network WebSocket server.
-- [ ] Direct integration with Thermal POS printers via WebBluetooth / ESC-POS.
-- [ ] WhatsApp API Integration for automated digital customer receipt dispatch.
-- [ ] Native Android POS Tablet app using Capacitor / React Native.
+Output installer Windows akan tersedia di `release/`:
+- `SakuPOS - Retail Setup.exe`
 
 ---
 
@@ -218,34 +157,6 @@ The output executable will be placed in `release/`:
 
 Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more details.
 
----
-
-## 🤝 Contribution Guide
-
-Contributions are welcome!
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git checkout -b feature/AmazingFeature`)
-5. Open a Pull Request
-
----
-
 ## 💬 Support & Contact
 
-For questions or issues, please open a GitHub Issue or reach out via [support@example.com](mailto:support@example.com).
-
----
-
-## 👤 Author
-
-**Retail POS**
-
-- GitHub: https://github.com/amirmufiddev/retail-pos
-
----
-
-## ⚠️ Disclaimer
-
-_This software is provided "as is" without warranty of any kind. Users are responsible for ensuring compliance with local taxation laws, GST reporting, and merchant UPI payment guidelines._
+**SakuPOS** — Solusi kasir & manajemen toko retail modern untuk UMKM dan Minimarket.

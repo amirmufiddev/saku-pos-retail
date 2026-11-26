@@ -82,7 +82,7 @@ export function restoreEmployeeFromSsoAuthStorage(): Employee | null {
       roles.length > 0 ? extractRoleName(roles[0]) || role : role;
 
     let branchId: string | undefined;
-    let outletName = 'Outlet EAL';
+    let outletName = 'Outlet Utama';
     const outletRaw = storage.getItem(OUTLET_KEY);
     if (outletRaw) {
       const outlet = JSON.parse(outletRaw) as { id?: string; name?: string };

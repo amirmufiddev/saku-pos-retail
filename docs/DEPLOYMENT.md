@@ -1,6 +1,6 @@
 # Deployment Guide
 
-This guide covers deploying the **Retail POS** to web hosting platforms or running it locally on store cashier PCs.
+This guide covers deploying **SakuPOS - Retail** to web hosting platforms or running it locally on store cashier PCs.
 
 ## Option 1: Web Hosting Deployment (Vercel / Netlify / Cloud Run)
 

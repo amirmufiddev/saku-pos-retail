@@ -89,7 +89,7 @@ export class UPIPaymentService implements PaymentProvider {
     const merchantName = (
       this.settings.merchantName ||
       this.settings.shopName ||
-      " Retail POS"
+      " SakuPOS - Retail"
     ).trim();
     const currency = request.currency || "IDR";
     const amountStr = request.amount.toFixed(2);

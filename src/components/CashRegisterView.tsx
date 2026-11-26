@@ -510,7 +510,7 @@ export const CashRegisterView: React.FC = () => {
       const activeOutletName =
         OutletApiService.getActiveOutlet()?.name ||
         sqliteDB.getActiveBranch()?.name ||
-        "Retail POS";
+        "SakuPOS - Retail";
 
       let cashierId: string | undefined;
       try {
@@ -698,7 +698,7 @@ export const CashRegisterView: React.FC = () => {
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {erpActiveShift
-                  ? `No. Shift: ${formatCashierShiftDisplayCode(erpActiveShift)} • Outlet: ${erpActiveShift.outlet_name || "Retail POS"} • Dibuka: ${new Date(erpActiveShift.shift_open_time).toLocaleString("id-ID")} • Modal: Rp ${erpActiveShift.opening_balance.toLocaleString("id-ID")}`
+                  ? `No. Shift: ${formatCashierShiftDisplayCode(erpActiveShift)} • Outlet: ${erpActiveShift.outlet_name || "SakuPOS - Retail"} • Dibuka: ${new Date(erpActiveShift.shift_open_time).toLocaleString("id-ID")} • Modal: Rp ${erpActiveShift.opening_balance.toLocaleString("id-ID")}`
                   : "Sesuai regulasi ERP & SOP POS, setiap kasir wajib membuka shift sebelum melakukan checkout transaksi resmi."}
               </p>
             </div>
@@ -1036,7 +1036,7 @@ export const CashRegisterView: React.FC = () => {
                         {formatCashierShiftDisplayCode(s)}
                       </td>
                       <td className="p-3 text-slate-700 dark:text-slate-300">
-                        {s.outlet_name || "Retail POS"}
+                        {s.outlet_name || "SakuPOS - Retail"}
                       </td>
                       <td className="p-3 text-slate-600 dark:text-slate-400">
                         {new Date(s.shift_open_time).toLocaleString("id-ID", {

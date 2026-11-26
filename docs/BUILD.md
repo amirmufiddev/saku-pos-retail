@@ -31,7 +31,7 @@ npm run electron:build
 
 The compiled setup file will be placed in `release/`:
 
-- `Retail POS Setup.exe`
+- `SakuPOS - Retail Setup.exe`
 
 ### Customizing App Icon & Branding
 

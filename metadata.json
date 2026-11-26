@@ -1,6 +1,6 @@
 {
-  "name": "Retail POS",
-  "description": "Desktop POS, Inventory, Billing, and Stock Management System for Grocery Shops",
+  "name": "SakuPOS - Retail",
+  "description": "Offline-First Desktop & Web POS, Inventory, Billing, and Store Management System for Retail & UMKM",
   "requestFramePermissions": ["camera"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

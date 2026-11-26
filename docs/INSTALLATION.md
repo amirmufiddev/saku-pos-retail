@@ -1,6 +1,6 @@
 # Installation Guide
 
-Follow these step-by-step instructions to install and configure the Grocery POS software on your local system or store cashier PC.
+Follow these step-by-step instructions to install and configure **SakuPOS - Retail** on your local system or store cashier PC.
 
 ## Prerequisites
 

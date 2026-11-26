@@ -149,7 +149,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({
         id: localSqliteShift.id,
         cashier_id: cashierId || "",
         outlet_id: outletId || "",
-        outlet_name: sqliteDB.getActiveBranch()?.name || "Retail POS",
+        outlet_name: sqliteDB.getActiveBranch()?.name || "SakuPOS - Retail",
         shift_open_time: localSqliteShift.startTime,
         opening_balance: localSqliteShift.openingCash,
         status: "open",
@@ -553,7 +553,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({
             {/* Badge Outlet & Shift Info */}
             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
               <ShoppingBag className="w-3.5 h-3.5 text-emerald-600" />
-              <span>{activeOutlet?.name || "Retail POS"}</span>
+              <span>{activeOutlet?.name || "SakuPOS - Retail"}</span>
             </span>
 
             {activeShift && (
@@ -1277,7 +1277,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({
                       Outlet
                     </span>
                     <div className="font-medium text-slate-700 dark:text-slate-300 truncate">
-                      {trxDetail.sale?.outlet_name || "Retail POS"}
+                      {trxDetail.sale?.outlet_name || "SakuPOS - Retail"}
                     </div>
                   </div>
                 </div>
@@ -1496,7 +1496,7 @@ export const SalesHistoryView: React.FC<SalesHistoryViewProps> = ({
               <div className="space-y-3 text-xs bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200 dark:border-slate-700 font-mono">
                 <div className="text-center pb-2 border-b border-dashed border-slate-300 dark:border-slate-700">
                   <div className="font-bold text-sm text-slate-900 dark:text-slate-100">
-                    {invoiceData.outlet || "Retail POS"}
+                    {invoiceData.outlet || "SakuPOS - Retail"}
                   </div>
                   <div className="text-[10px] text-slate-500">
                     INVOICE PENJUALAN RESMI

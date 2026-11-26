@@ -414,7 +414,7 @@ export const EdcSettingsSection: React.FC = () => {
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1">
               Tambahkan konfigurasi mesin EDC Ingenico atau klik "Sync dari ERP"
               untuk mengunduh master EDC yang telah didaftarkan di portal
-              manajemen EAL.
+              manajemen ERP.
             </p>
           </div>
           <div className="flex items-center justify-center gap-2">

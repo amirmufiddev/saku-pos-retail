@@ -52,7 +52,7 @@ export interface ShopSettings {
   edcConfigurations?: import("./types/edc-config").EdcConfiguration[];
 }
 
-export const DEFAULT_COMPANY_NAME = "Retail POS";
+export const DEFAULT_COMPANY_NAME = "SakuPOS - Retail";
 
 /** Footer struk: pemungut pajak (baris 1) + NPWP collector (baris 2). */
 export const DEFAULT_RECEIPT_TAX_COLLECTOR_NAME = "Pemungut Pajak";
@@ -66,7 +66,7 @@ export const getReceiptFooterTaxCollectorLines = (
 ];
 
 export const DEFAULT_INCLUSIVE_TAX_NOTE = `Harga sudah termasuk pajak
-Retail POS`;
+SakuPOS - Retail`;
 export interface Branch {
   id: string;
   name: string;

@@ -2444,7 +2444,7 @@ export const POSBillingView: React.FC<POSBillingViewProps> = ({
                         handleApplyPromoCode();
                       }
                     }}
-                    placeholder="Contoh: EALDISC10"
+                    placeholder="Contoh: SAKUDISC10"
                     className={`w-full px-3 py-2 bg-white dark:bg-slate-800 border rounded-xl text-xs font-mono font-bold tracking-wider uppercase text-slate-900 dark:text-slate-100 focus:ring-2 outline-none ${
                       promoCodeError
                         ? "border-rose-500 focus:ring-rose-500"

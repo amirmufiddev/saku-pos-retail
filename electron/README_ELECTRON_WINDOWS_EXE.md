@@ -1,4 +1,4 @@
-# How to Build Windows Installer (.exe) for Grocery POS
+# How to Build Windows Installer (.exe) for SakuPOS - Retail
 
 This application is fully prepared for Desktop Electron packaging into a standalone Windows `.exe` installer.
 
@@ -31,8 +31,8 @@ In `package.json`, ensure the following scripts & builder config are added:
     "electron:build": "npm run build && electron-builder --win nsis"
   },
   "build": {
-    "appId": "com.grocerypos.offline",
-    "productName": "Retail POS",
+    "appId": "com.sakupos.retail",
+    "productName": "SakuPOS - Retail",
     "files": ["dist/**/*", "electron/**/*"],
     "win": {
       "target": "nsis",
@@ -60,6 +60,6 @@ npm run electron:build
 
 The compiled Windows setup file will be placed in the `dist_electron/` directory:
 
-- `Retail POS Setup.exe`
+- `SakuPOS - Retail Setup.exe`
 
 Double click the `.exe` file on any Windows PC to install the software completely offline!

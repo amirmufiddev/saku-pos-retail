@@ -1,5 +1,5 @@
 /**
- * Native SQLite Database Engine for Retail POS (Electron Main Process)
+ * Native SQLite Database Engine for SakuPOS - Retail (Electron Main Process)
  * Built with node:sqlite (DatabaseSync) for genuine C-level SQLite durability.
  *
  * Features:

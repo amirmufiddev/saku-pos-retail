@@ -234,7 +234,7 @@ export class ProductSyncService {
                 : typeof item.image_url === "string"
                   ? item.image_url
                   : undefined,
-            supplierName: "Retail POS",
+            supplierName: "SakuPOS - Retail",
           });
         }
 

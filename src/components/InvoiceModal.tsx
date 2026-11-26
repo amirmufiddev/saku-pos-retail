@@ -174,7 +174,7 @@ const generateA4ReceiptBody = (
 
   return `
   <div class="center">
-    <h2 style="margin: 2px 0 4px 0;">${escapeHTML(settings.shopName || "Retail POS")}</h2>
+    <h2 style="margin: 2px 0 4px 0;">${escapeHTML(settings.shopName || "SakuPOS - Retail")}</h2>
     ${settings.address ? `<div>${escapeHTML(settings.address)}</div>` : ""}
     ${settings.phone ? `<div>Telp: ${escapeHTML(settings.phone)}</div>` : ""}
     ${settings.gstNumber ? `<div>NPWP/GST: ${escapeHTML(settings.gstNumber)}</div>` : ""}
@@ -862,7 +862,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                     </h2>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {settings.merchantName || "Retail POS"}
+                    {settings.merchantName || "SakuPOS - Retail"}
                   </p>
                   {settings.address && (
                     <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">

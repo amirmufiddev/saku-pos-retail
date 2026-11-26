@@ -47,7 +47,7 @@ function createEmployeeFromSso(
     id: result.user?.id || `sso_${Date.now()}`,
     name: result.user?.name || "Kasir SSO",
     phone: result.user?.phone || "",
-    address: result.selectedOutlet?.name || "Outlet EAL",
+    address: result.selectedOutlet?.name || "Outlet Utama",
     joiningDate: new Date().toISOString().split("T")[0],
     role: role,
     pin: pinEntered || "0000",
@@ -125,7 +125,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({ onUnlock }) => {
     const outletName =
       activeOutlet?.name ||
       OutletApiService.getActiveOutlet()?.name ||
-      "Retail POS";
+      "SakuPOS - Retail";
     try {
       const activeShift = await ShiftApiService.fetchActiveCashierShift(
         outletId,
@@ -272,7 +272,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({ onUnlock }) => {
         outlet_id:
           pendingCashierInfo.outletId ||
           OutletApiService.requireTerminalOutletId("buka shift setelah login"),
-        outlet_name: pendingCashierInfo.outletName || "Retail POS",
+        outlet_name: pendingCashierInfo.outletName || "SakuPOS - Retail",
         opening_balance: balance,
         notes: shiftNotes.trim() || "Shift Kasir POS",
       });
@@ -382,7 +382,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({ onUnlock }) => {
                   Outlet:
                 </span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                  {pendingCashierInfo?.outletName || "Retail POS"}
+                  {pendingCashierInfo?.outletName || "SakuPOS - Retail"}
                 </span>
               </div>
             </div>
@@ -488,7 +488,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({ onUnlock }) => {
             <div>
               <div className="flex items-center justify-center gap-1.5 mb-1">
                 <h3 className="font-bold text-slate-800 dark:text-slate-100 text-lg">
-                  Retail POS
+                  SakuPOS - Retail
                 </h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
                   SSO
@@ -589,7 +589,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({ onUnlock }) => {
 
               <p className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Terhubung ke SSO IDP & ERP EAL</span>
+                <span>Terhubung ke SSO IDP & ERP Cloud</span>
               </p>
             </div>
           </>

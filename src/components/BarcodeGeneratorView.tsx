@@ -495,7 +495,7 @@ export const BarcodeGeneratorView: React.FC<BarcodeGeneratorViewProps> = ({
             break-inside: avoid;
           ">
             <div>
-              <div style="font-size: 10px; font-weight: bold; text-transform: uppercase;">${settings.shopName || "Retail POS"}</div>
+              <div style="font-size: 10px; font-weight: bold; text-transform: uppercase;">${settings.shopName || "SakuPOS - Retail"}</div>
               <div style="font-size: 11px; font-weight: 600; margin: 2px 0;">${displayName}</div>
               ${displaySku ? `<div style="font-size: 8px; color: #444;">SKU: ${displaySku}</div>` : ""}
             </div>
@@ -885,7 +885,7 @@ export const BarcodeGeneratorView: React.FC<BarcodeGeneratorViewProps> = ({
             ) : (
               <div className="p-3 bg-white text-black rounded-lg border border-slate-300 max-w-[220px] mx-auto shadow-xs text-center font-sans">
                 <p className="font-bold text-xs truncate">
-                  {settings.shopName || "Retail POS"}
+                  {settings.shopName || "SakuPOS - Retail"}
                 </p>
                 <p className="text-[11px] font-semibold truncate leading-tight mt-0.5">
                   {displayName}
@@ -944,7 +944,7 @@ export const BarcodeGeneratorView: React.FC<BarcodeGeneratorViewProps> = ({
                 : Array.from({ length: copies }).map((_, idx) => (
                     <StickerItem
                       key={idx}
-                      shopName={settings.shopName || "Retail POS"}
+                      shopName={settings.shopName || "SakuPOS - Retail"}
                       name={displayName}
                       sku={displaySku}
                       barcode={displayBarcode}

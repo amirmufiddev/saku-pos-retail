@@ -179,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="p-3 border-t border-slate-200 dark:border-slate-700 m-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-xs space-y-1">
         <p className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse" />
-          Retail POS
+          SakuPOS - Retail
         </p>
         <p className="text-[10px] text-slate-500 dark:text-slate-400">
           Enterprise Ready.

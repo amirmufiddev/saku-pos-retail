@@ -1,9 +1,9 @@
 {
-  "name": "retail-pos",
+  "name": "sakupos-retail",
   "private": true,
   "version": "1.1.5",
-  "description": "Retail POS System",
-  "author": "Retail POS",
+  "description": "SakuPOS - Retail POS System",
+  "author": "SakuPOS",
   "main": "electron/main.js",
   "type": "module",
   "scripts": {
@@ -36,14 +36,14 @@
     "tag:push": "git push --tags"
   },
   "build": {
-    "appId": "com.retail.pos",
-    "productName": "Retail POS",
-    "copyright": "Copyright © 2026",
+    "appId": "com.sakupos.retail",
+    "productName": "SakuPOS - Retail",
+    "copyright": "Copyright © 2026 SakuPOS",
     "publish": [
       {
         "provider": "github",
         "owner": "amirmufiddev",
-        "repo": "retail-pos",
+        "repo": "sakupos-retail",
         "private": true
       }
     ],
@@ -88,8 +88,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Retail POS",
-      "uninstallDisplayName": "Retail POS",
+      "shortcutName": "SakuPOS - Retail",
+      "uninstallDisplayName": "SakuPOS - Retail",
       "differentialPackage": true
     }
   },

@@ -1072,7 +1072,7 @@ export const ProductManagementView: React.FC<ProductManagementViewProps> = ({
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center justify-between gap-2">
                     <span>
-                      Kategori retail (Retail POS){" "}
+                      Kategori retail (SakuPOS - Retail){" "}
                       {erpCategories.length > 0 ? "*" : ""}
                     </span>
                     <button

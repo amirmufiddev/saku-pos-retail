@@ -216,7 +216,7 @@ export const ReportsErpPanel: React.FC<ReportsErpPanelProps> = ({
         business_date: eodSnapshot.business_date,
         outlet_id: eodSnapshot.outlet_id,
         site_name:
-          eodSnapshot.outlet_name || "Retail POS",
+          eodSnapshot.outlet_name || "SakuPOS - Retail",
         cashier_name:
           eodSnapshot.cashier_name ||
           localStorage.getItem("cashier_name") ||

@@ -305,7 +305,7 @@ export const HealthMonitorView: React.FC = () => {
           <div className="flex items-center gap-2">
             <Globe className="w-5 h-5 text-indigo-600" />
             <h3 className="font-bold text-slate-800 dark:text-slate-100 text-sm">
-              Status Konektivitas ERP Cloud EAL
+              Status Konektivitas ERP Cloud
             </h3>
           </div>
           {erpStatus && (

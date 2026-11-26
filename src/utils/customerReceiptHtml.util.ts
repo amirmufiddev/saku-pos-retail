@@ -193,7 +193,7 @@ function buildReceiptItemRowsTable(
 
 /**
  * Section body transaksi — layout/urutan selaras en-App-coffee (ITEM → TOTAL SALES → Payment Detail → pajak).
- * Retail: tanpa baris Service (Retail POS).
+ * Retail: tanpa baris Service (SakuPOS - Retail).
  */
 export function generateCustomerReceiptTransactionBody(
   sale: Sale,
@@ -361,7 +361,7 @@ function generateCustomerReceiptHeaderSection(
     <div class="dashed-line"></div>
 
     <div class="text-center">
-      <div style="font-size: 15px;" class="bold">${escapeHTML(settings.shopName || "Retail POS")}</div>
+      <div style="font-size: 15px;" class="bold">${escapeHTML(settings.shopName || "SakuPOS - Retail")}</div>
       ${settings.address ? `<div style="font-size: 10px;">${escapeHTML(settings.address)}</div>` : ""}
       ${settings.phone ? `<div style="font-size: 10px;">Telp: ${escapeHTML(settings.phone)}</div>` : ""}
     </div>

@@ -775,7 +775,7 @@ export const ReturnsExchangesView: React.FC<ReturnsExchangesViewProps> = ({
 </head>
 <body>
   <div class="center bold" style="font-size: 13px;">${settings.shopName || "App ADVENTURE LAND"}</div>
-  <div class="center" style="font-size: 10px;">${settings.address || "Retail POS Terminal"}</div>
+  <div class="center" style="font-size: 10px;">${settings.address || "SakuPOS - Retail Terminal"}</div>
   <div class="center" style="font-size: 10px;">Telp: ${settings.phone || "-"}</div>
   <div class="dashed"></div>
   <div class="center bold" style="font-size: 12px; letter-spacing: 0.5px;">*** BUKTI VOID TRANSAKSI ***</div>

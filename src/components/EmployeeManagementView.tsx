@@ -515,7 +515,7 @@ export const EmployeeManagementView: React.FC<EmployeeManagementViewProps> = ({ 
                   autoFocus
                 />
                 <p className="text-[10px] text-slate-400 mt-1 text-center">
-                  PIN akun kasir terdaftar di SSO ERP EAL
+                  PIN akun kasir terdaftar di SSO ERP
                 </p>
               </div>
 

@@ -1,5 +1,5 @@
 /**
- * Electron Main Process Entry Point for EIGER POS Desktop (.exe)
+ * Electron Main Process Entry Point for SakuPOS - Retail Desktop (.exe)
  */
 
 import { app, BrowserWindow, ipcMain, dialog, nativeImage } from 'electron';
@@ -164,7 +164,7 @@ if (!gotTheLock) {
       height: 768,
       minWidth: 1024,
       minHeight: 600,
-      title: 'EIGER Mart & Retail',
+      title: 'SakuPOS - Retail',
       icon: iconPath,
       show: false,
       webPreferences: {
@@ -217,9 +217,21 @@ if (!gotTheLock) {
       }
     }
 
-    // Initialize Native SQLite Database
+    // Initialize Native SQLite Database (with safe migration from legacy DB filename)
     try {
-      const dbPath = path.join(app.getPath('userData'), 'eiger_mart_pos.sqlite');
+      const userDataDir = app.getPath('userData');
+      const dbPath = path.join(userDataDir, 'sakupos_retail.sqlite');
+      const legacyDbPath = path.join(userDataDir, 'eiger_mart_pos.sqlite');
+      if (!fs.existsSync(dbPath) && fs.existsSync(legacyDbPath)) {
+        fs.copyFileSync(legacyDbPath, dbPath);
+        for (const suffix of ['-wal', '-shm']) {
+          const legacySidecar = `${legacyDbPath}${suffix}`;
+          if (fs.existsSync(legacySidecar)) {
+            fs.copyFileSync(legacySidecar, `${dbPath}${suffix}`);
+          }
+        }
+        console.log('[SQLite Main] Migrated legacy database to:', dbPath);
+      }
       dbManager.initDatabase(dbPath);
       console.log('[SQLite Main] Initialized native database at:', dbPath);
     } catch (dbErr) {
@@ -280,8 +292,8 @@ ipcMain.handle('start-sso-login', async (event) => {
 ipcMain.handle('export-db-file', async (event, dataString) => {
   if (!mainWindow) return { success: false };
   const { filePath } = await dialog.showSaveDialog(mainWindow, {
-    title: 'Export EIGER Mart Database Backup',
-    defaultPath: `grocery_pos_backup_${new Date().toISOString().split('T')[0]}.sqlite`,
+    title: 'Export SakuPOS - Retail Database Backup',
+    defaultPath: `sakupos_retail_backup_${new Date().toISOString().split('T')[0]}.sqlite`,
     filters: [
       { name: 'SQLite Database', extensions: ['sqlite', 'db'] },
       { name: 'JSON Backup', extensions: ['json'] },
@@ -299,7 +311,7 @@ ipcMain.handle('export-db-file', async (event, dataString) => {
 ipcMain.handle('import-db-file', async () => {
   if (!mainWindow) return { success: false };
   const { filePaths } = await dialog.showOpenDialog(mainWindow, {
-    title: 'Import EIGER MART Database Backup',
+    title: 'Import SakuPOS - Retail Database Backup',
     properties: ['openFile'],
     filters: [
       { name: 'Database & Backup', extensions: ['sqlite', 'db', 'json'] },

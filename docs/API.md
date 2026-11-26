@@ -1,6 +1,6 @@
 # API Documentation
 
-The **Retail POS** operates on an offline-first architecture using a client-side SQLite storage engine layer (`src/db/sqliteStorage.ts`). Below is the internal API method specification for interacting with local data models.
+**SakuPOS - Retail** operates on an offline-first architecture using a client-side SQLite storage engine layer (`src/db/sqliteStorage.ts`). Below is the internal API method specification for interacting with local data models.
 
 ## 💾 Storage Engine (`sqliteDB`)
 

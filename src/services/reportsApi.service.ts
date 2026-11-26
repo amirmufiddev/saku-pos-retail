@@ -388,7 +388,7 @@ export class ReportsApiService {
         method: "POST",
         body: JSON.stringify({
           ...payload,
-          site_name: payload.site_name || "Retail POS",
+          site_name: payload.site_name || "SakuPOS - Retail",
           cash_in: 0,
           cash_out: 0,
           cash_drop: 0,

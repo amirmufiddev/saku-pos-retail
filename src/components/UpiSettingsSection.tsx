@@ -34,7 +34,7 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
     upiId: settings.upiId || "",
     defaultPaymentNote:
       settings.defaultPaymentNote ||
-      "Terima kasih telah berbelanja di Retail POS!",
+      "Terima kasih telah berbelanja di SakuPOS - Retail!",
     upiReceiptFooter:
       settings.upiReceiptFooter || "Pembayaran QRIS Berhasil Diverifikasi",
     merchantLogo: settings.merchantLogo || "",
@@ -53,7 +53,7 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
       upiId: settings.upiId || "",
       defaultPaymentNote:
         settings.defaultPaymentNote ||
-        "Terima kasih telah berbelanja di Retail POS!",
+        "Terima kasih telah berbelanja di SakuPOS - Retail!",
       upiReceiptFooter:
         settings.upiReceiptFooter || "Pembayaran QRIS Berhasil Diverifikasi",
       merchantLogo: settings.merchantLogo || "",
@@ -232,7 +232,7 @@ export const UpiSettingsSection: React.FC<UpiSettingsSectionProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="Contoh: Terima kasih telah berbelanja di Retail POS!"
+                placeholder="Contoh: Terima kasih telah berbelanja di SakuPOS - Retail!"
                 value={formData.defaultPaymentNote}
                 onChange={(e) =>
                   handleChange("defaultPaymentNote", e.target.value)

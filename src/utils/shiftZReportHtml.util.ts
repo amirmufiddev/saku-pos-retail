@@ -184,7 +184,7 @@ export const generateShiftReportHTML = (
     `
       : "";
 
-  const shopTitle = escapeHTML(settings.shopName || "Retail POS");
+  const shopTitle = escapeHTML(settings.shopName || "SakuPOS - Retail");
   const companyLine = settings.companyName?.trim()
     ? `<div style="font-size: 11px;" class="bold">${escapeHTML(settings.companyName.trim())}</div>`
     : "";

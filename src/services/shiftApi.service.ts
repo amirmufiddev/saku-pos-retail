@@ -179,7 +179,7 @@ export class ShiftApiService {
           id: localSqliteShift.id,
           cashier_id: cashierId || "",
           outlet_id: outletId || "",
-          outlet_name: sqliteDB.getActiveBranch()?.name || "Retail POS",
+          outlet_name: sqliteDB.getActiveBranch()?.name || "SakuPOS - Retail",
           shift_open_time: localSqliteShift.startTime,
           opening_balance: localSqliteShift.openingCash,
           status: "open",
@@ -314,7 +314,7 @@ export class ShiftApiService {
           id: localSqliteShift.id,
           cashier_id: resolvedCashierId || "",
           outlet_id: resolvedOutletId || "",
-          outlet_name: sqliteDB.getActiveBranch()?.name || "Retail POS",
+          outlet_name: sqliteDB.getActiveBranch()?.name || "SakuPOS - Retail",
           shift_open_time: localSqliteShift.startTime,
           opening_balance: localSqliteShift.openingCash,
           status: "open",
@@ -352,7 +352,7 @@ export class ShiftApiService {
       payload.outlet_name ||
       OutletApiService.getActiveOutlet()?.name ||
       sqliteDB.getActiveBranch()?.name ||
-      "Retail POS";
+      "SakuPOS - Retail";
 
     const notes = payload.notes || payload.opening_notes || "Shift Kasir POS";
 
@@ -577,7 +577,7 @@ export class ShiftApiService {
       id: String(data?.id || ""),
       cashier_id: data?.cashier_id || fallbackCashierId || "",
       outlet_id: data?.outlet_id || fallbackOutletId || "",
-      outlet_name: data?.outlet_name || "Retail POS",
+      outlet_name: data?.outlet_name || "SakuPOS - Retail",
       shift_open_time:
         data?.shift_open_time || data?.created_at || new Date().toISOString(),
       shift_close_time: data?.shift_close_time || null,

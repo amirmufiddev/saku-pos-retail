@@ -120,14 +120,14 @@ export const NavbarHeader: React.FC<NavbarHeaderProps> = ({
                   ? settings.merchantLogo
                   : AppLogo
               }
-              alt="Retail POS Logo"
+              alt="SakuPOS - Retail Logo"
               className="h-6 w-auto object-contain"
             />
           </div>
           <div className="min-w-0">
             <h1 className="font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm leading-tight flex items-center gap-1.5 sm:gap-2">
               <span className="truncate max-w-[90px] pos-mini:max-w-[72px] sm:max-w-[170px] md:max-w-[220px]">
-                {settings.shopName || "Retail POS"}
+                {settings.shopName || "SakuPOS - Retail"}
               </span>
               <span className="hidden 2xl:inline-flex text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md font-mono border border-slate-200 dark:border-slate-600 shrink-0">
                 v2.0 Commercial
@@ -214,7 +214,7 @@ export const NavbarHeader: React.FC<NavbarHeaderProps> = ({
                 onLockTerminal?.();
               }}
               className="px-2 sm:px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition border border-rose-200 dark:border-rose-900/50 cursor-pointer shrink-0"
-              title="Logout from Retail POS"
+              title="Logout from SakuPOS - Retail"
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden lg:inline">Logout</span>

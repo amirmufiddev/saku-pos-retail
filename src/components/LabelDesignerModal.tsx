@@ -252,7 +252,7 @@ export const LabelDesignerModal: React.FC<LabelDesignerModalProps> = ({
             doc.setFont("helvetica", "bold");
             doc.setFontSize(7);
             if (showShopName)
-              doc.text(settings.shopName || "Retail POS", x + cardW / 2, y + 4, {
+              doc.text(settings.shopName || "SakuPOS - Retail", x + cardW / 2, y + 4, {
                 align: "center",
               });
             doc.setFontSize(8);
@@ -435,7 +435,7 @@ export const LabelDesignerModal: React.FC<LabelDesignerModalProps> = ({
           page-break-inside: avoid;
           break-inside: avoid;
         ">
-          ${showShopName ? `<div style="font-size: 9.5px; font-weight: bold; text-transform: uppercase;">${settings.shopName || "Retail POS"}</div>` : ""}
+          ${showShopName ? `<div style="font-size: 9.5px; font-weight: bold; text-transform: uppercase;">${settings.shopName || "SakuPOS - Retail"}</div>` : ""}
           <div style="font-size: 10.5px; font-weight: bold; margin: 1mm 0;">${displayName}</div>
           ${showSku && displaySku ? `<div style="font-size: 8px; font-mono; color: #444;">SKU: ${displaySku}</div>` : ""}
           <div style="margin: 1.5mm 0;">
@@ -773,7 +773,7 @@ export const LabelDesignerModal: React.FC<LabelDesignerModalProps> = ({
                 >
                   {showShopName && (
                     <div className="text-[10px] font-bold uppercase border-b border-slate-200 w-full pb-0.5">
-                      {settings.shopName || "Retail POS"}
+                      {settings.shopName || "SakuPOS - Retail"}
                     </div>
                   )}
                   <div className="font-bold text-[11px] leading-tight line-clamp-2 mt-1">
