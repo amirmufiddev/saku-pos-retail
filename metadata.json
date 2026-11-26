@@ -1,0 +1,10 @@
+{
+  "name": "Offline EIGER Mart & Retail",
+  "description": "Desktop POS, Inventory, Billing, and Stock Management System for Grocery Shops",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

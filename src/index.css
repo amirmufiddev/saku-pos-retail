@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@variant dark (.dark &);
+
+/* Layar pendek / mini POS — lebih banyak baris keranjang terlihat */
+@variant pos-compact (@media (max-height: 820px));
+
+/* Lebar mini POS800 / terminal ~800px */
+@variant pos-mini (@media (max-width: 900px));
+@variant pos-wide (@media (min-width: 901px));
+
+:root, html {
+  color-scheme: light !important;
+}
+
+@layer base {
+  body {
+    @apply bg-slate-100 text-slate-800 antialiased select-none;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Print specific styles for Receipts, Invoices, and Labels */
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print, .no-print * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  @page {
+    margin: 0;
+    size: auto;
+  }
+}
+
+/* Custom smooth scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6);
+}

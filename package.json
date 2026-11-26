@@ -1,0 +1,136 @@
+{
+  "name": "eiger-mart-retail",
+  "private": true,
+  "version": "1.1.5",
+  "description": "EIGER Mart & Retail System",
+  "author": "PT. Eiger Retail Indonesia",
+  "main": "electron/main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0 --mode development",
+    "dev:staging": "cross-env APP_ENV=staging vite --port=3000 --host=0.0.0.0 --mode staging",
+    "dev:production": "cross-env APP_ENV=production vite --port=3000 --host=0.0.0.0 --mode production",
+    "build": "npm run lint && vite build",
+    "build:dev": "npm run lint && vite build --mode development",
+    "build:staging": "npm run lint && vite build --mode staging",
+    "build:prod": "npm run lint && vite build --mode production",
+    "test": "tsx --test tests/sync.test.ts",
+    "test:edc": "npm run build:edc && tsx --test tests/edc-recovery.test.ts",
+    "preview": "vite preview",
+    "clean": "rm -rf dist server.js release",
+    "lint": "tsc --noEmit",
+    "build:edc": "esbuild electron/edc/src/edc-manager.ts --bundle --platform=node --format=cjs --external:serialport --external:electron --outfile=electron/edc/edc-manager.cjs",
+    "rebuild:native": "electron-rebuild -v 43.7.7",
+    "electron:prep": "npm run build:edc && npm run rebuild:native",
+    "electron:dev": "cross-env APP_ENV=development npm run electron:prep && cross-env APP_ENV=development vite build --mode development && cross-env APP_ENV=development electron .",
+    "electron:staging": "cross-env APP_ENV=staging npm run electron:prep && cross-env APP_ENV=staging vite build --mode staging && cross-env APP_ENV=staging electron .",
+    "electron:prod": "cross-env APP_ENV=production npm run electron:prep && cross-env APP_ENV=production vite build --mode production && cross-env APP_ENV=production electron .",
+    "electron:build": "yarn build:win:prod",
+    "build:win": "yarn build:win:prod",
+    "build:win:dev": "cross-env APP_ENV=development npm run electron:prep && cross-env APP_ENV=development vite build --mode development && cross-env APP_ENV=development tsx scripts/build-win-electron.ts",
+    "build:win:staging": "cross-env APP_ENV=staging npm run electron:prep && cross-env APP_ENV=staging vite build --mode staging && cross-env APP_ENV=staging tsx scripts/build-win-electron.ts",
+    "build:win:prod": "cross-env APP_ENV=production npm run electron:prep && cross-env APP_ENV=production vite build --mode production && cross-env APP_ENV=production tsx scripts/build-win-electron.ts",
+    "tag:prod": "node scripts/tag.js prod",
+    "tag:dev": "node scripts/tag.js dev",
+    "tag:standard": "node scripts/tag.js standard",
+    "tag:push": "git push --tags"
+  },
+  "build": {
+    "appId": "com.eigermart.pos",
+    "productName": "EIGER Mart & Retail",
+    "copyright": "Copyright © 2026 EIGER Nature",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Eiger-Adventure-Land",
+        "repo": "en-retail-pos",
+        "private": true
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "assets/**/*",
+      "package.json",
+      ".env",
+      ".env.*"
+    ],
+    "asarUnpack": [
+      ".env",
+      ".env.*"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.js"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName} Setup.${ext}"
+    },
+    "mac": {
+      "icon": "assets/icon.png"
+    },
+    "linux": {
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "EIGER Mart & Retail Software",
+      "uninstallDisplayName": "EIGER Mart & Retail Software",
+      "differentialPackage": true
+    }
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "^4.1.14",
+    "@types/qrcode": "^1.5.6",
+    "@vitejs/plugin-react": "^5.0.4",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
+    "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.9",
+    "express": "^4.21.2",
+    "html2canvas": "^1.4.1",
+    "html5-qrcode": "^2.3.8",
+    "jsbarcode": "^3.12.3",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^0.546.0",
+    "motion": "^12.23.24",
+    "nfc-pcsc": "^0.8.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "serialport": "^13.0.0",
+    "vite": "^6.2.3"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.0",
+    "@types/express": "^4.17.21",
+    "@types/jsbarcode": "^3.11.4",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "cross-env": "^10.1.0",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.1.14",
+    "tsx": "^4.21.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.3"
+  }
+}
