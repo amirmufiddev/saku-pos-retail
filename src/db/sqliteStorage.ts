@@ -3,6 +3,11 @@
  * Fully persistent, zero external dependencies, supports backup/restore as .sqlite / .db / .json.
  */
 
+import {
+  installLocalDocumentAdapter,
+  readLegacyBusinessDocuments,
+  type LocalDocumentAdapter,
+} from './localDocumentAdapter';
 import { DEFAULT_CUSTOMER_NAME } from '../constants/customer';
 import {
   computeInclusiveTaxTotals,
@@ -5017,12 +5022,20 @@ class SQLiteStorageEngine {
   private currentUser: Employee | null = null;
   private nativeDbHandler: ((params: { sale: Sale; items: SaleItem[]; outboxItem: TransactionOutboxItem }) => void) | null = null;
   private lastNativeHydrateAt = 0;
+  private documentAdapter: LocalDocumentAdapter | null = null;
 
   public setNativeDbHandler(handler: ((params: { sale: Sale; items: SaleItem[]; outboxItem: TransactionOutboxItem }) => void) | null): void {
     this.nativeDbHandler = handler;
   }
 
   constructor() {
+    this.documentAdapter = installLocalDocumentAdapter();
+    if (this.documentAdapter) {
+      const storage = this.safeGetLocalStorage();
+      if (storage) {
+        this.documentAdapter.migrateOnce(readLegacyBusinessDocuments(storage));
+      }
+    }
     this.settings = this.loadData(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
     // Cadangan lokal: upgrade 0%/10% lama ke PPN 11% (tarif produk tetap dari sync).
     let settingsNeedPersist = false;
@@ -5267,10 +5280,21 @@ class SQLiteStorageEngine {
   }
 
   private loadData<T>(key: string, defaultValue: T): T {
-    const storage = this.safeGetLocalStorage();
-    if (!storage) {
-      return defaultValue;
+    if (
+      this.documentAdapter &&
+      key !== STORAGE_KEYS.TRANSACTION_OUTBOX &&
+      key !== STORAGE_KEYS.PRODUCT_SYNC_META
+    ) {
+      const raw = this.documentAdapter.get(key);
+      if (raw == null) return defaultValue;
+      try {
+        return JSON.parse(raw) as T;
+      } catch {
+        return defaultValue;
+      }
     }
+    const storage = this.safeGetLocalStorage();
+    if (!storage) return defaultValue;
     try {
       const raw = storage.getItem(key);
       if (!raw) {
@@ -5286,10 +5310,19 @@ class SQLiteStorageEngine {
   }
 
   private persistData(key: string, data: unknown): void {
+    const json = JSON.stringify(data);
+    if (
+      this.documentAdapter &&
+      key !== STORAGE_KEYS.TRANSACTION_OUTBOX &&
+      key !== STORAGE_KEYS.PRODUCT_SYNC_META
+    ) {
+      this.documentAdapter.set(key, json);
+      return;
+    }
     const storage = this.safeGetLocalStorage();
     if (!storage) return;
     try {
-      storage.setItem(key, JSON.stringify(data));
+      storage.setItem(key, json);
     } catch (e) {
       console.error(`Failed to persist data for key ${key}:`, e);
       throw e;

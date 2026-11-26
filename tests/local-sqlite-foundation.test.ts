@@ -1,5 +1,6 @@
 import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readLegacyBusinessDocuments } from "../src/db/localDocumentAdapter.ts";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,6 +10,39 @@ import {
   kvGet,
   handleLocalDoc,
 } from "../electron/db/local-documents.js";
+
+describe("readLegacyBusinessDocuments", () => {
+  it("reads business keys and drops the sync outbox", () => {
+    const storage = new Map<string, string>();
+    storage.set("grocery_pos_products_v2", JSON.stringify([{ id: "P-1" }]));
+    storage.set(
+      "grocery_pos_transaction_outbox_v1",
+      JSON.stringify([{ id: "OUT-1" }]),
+    );
+    storage.set("eal_erp_token", "secret");
+    storage.set("eal_pos_session_employee", JSON.stringify({ id: "EMP-1" }));
+
+    const docs = readLegacyBusinessDocuments({
+      getItem(key: string) {
+        return storage.get(key) ?? null;
+      },
+    });
+
+    assert.deepEqual(docs.grocery_pos_products_v2, [{ id: "P-1" }]);
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(
+        docs,
+        "grocery_pos_transaction_outbox_v1",
+      ),
+      false,
+    );
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(docs, "eal_erp_token"),
+      false,
+    );
+    assert.deepEqual(docs.eal_pos_session_employee, { id: "EMP-1" });
+  });
+});
 
 function tempDbPath(): string {
   return path.join(
